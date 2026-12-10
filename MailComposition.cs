@@ -1,0 +1,116 @@
+using System.Net.Http;
+using System.Net.Mail;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace CarbonioDesktop;
+
+internal sealed partial class MobileSession
+{
+    private const string AccountNs = "urn:zimbraAccount";
+    private const string MailNs = "urn:zimbraMail";
+    private const string NewSignature = "zimbraPrefDefaultSignatureId";
+    private const string NoSignature = "11111111-1111-1111-1111-111111111111";
+    private const string ReplySignature = "zimbraPrefForwardReplySignatureId";
+
+    public async Task<List<AddressMatch>> Lookup(string query, CancellationToken token)
+    {
+        var result = await Soap("AutoComplete", new { _jsns = MailNs, name = query, t = "account", includeGal = 1 }, token);
+        var matches = new List<AddressMatch>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in Items(result, "match"))
+        {
+            if (!MailAddress.TryCreate(Text(entry, "email"), out var address) || !seen.Add(address.Address)) continue;
+            bool group = entry.TryGetProperty("isGroup", out var flag) && flag.ToString() is "1" or "True" or "true";
+            matches.Add(new AddressMatch(address.Address, Text(entry, "full") ?? Text(entry, "display") ?? address.DisplayName, group));
+        }
+        return matches;
+    }
+
+    public async Task<AddressMatch[]> DistributionLists(CancellationToken token)
+    {
+        var result = await Soap("GetAccountDistributionLists", new { _jsns = AccountNs, ownerOf = 1, memberOf = "all" }, token);
+        return Items(result, "dl").Select(entry => new AddressMatch(Text(entry,"name") ?? "", Text(entry,"d") ?? "", true))
+            .Where(item => MailAddress.TryCreate(item.Email, out _)).OrderBy(item => item.Email).ToArray();
+    }
+
+    public async Task<object> Signatures(CancellationToken token)
+    {
+        var result = await Soap("GetSignatures", new { _jsns = AccountNs }, token);
+        var signatures = Items(result, "signature").Select(entry =>
+        {
+            string? Content(string type) => Items(entry, "content").Where(c => Text(c,"type") == type)
+                .Select(c => Text(c,"_content")).FirstOrDefault();
+            return new { id = Value(entry,"id"), name = Text(entry,"name"), html = Content("text/html"), plain = Content("text/plain") };
+        }).Where(s => s.id != null).ToArray();
+        var prefs = await Soap("GetPrefs", new { _jsns = AccountNs, pref = new[] {new { name = NewSignature }, new { name = ReplySignature }} }, token);
+        string? Pref(string name) => Items(prefs,"pref").Where(p => Text(p,"name") == name).Select(p => Text(p,"_content")).FirstOrDefault() ??
+            (prefs.TryGetProperty("_attrs",out var attrs) ? Text(attrs,name) : null);
+        return new { signatures, newId = Pref(NewSignature), replyId = Pref(ReplySignature) };
+    }
+
+    public Task<JsonElement> SetDefaults(string newId, string replyId, CancellationToken token) =>
+        Soap("ModifyPrefs", new { _jsns = AccountNs, pref = new[] {
+            new { name = NewSignature, _content = newId.Length == 0 ? NoSignature : newId }, new { name = ReplySignature, _content = replyId.Length == 0 ? NoSignature : replyId }
+        } }, token);
+
+    public Task<JsonElement> DeleteSignature(string id, CancellationToken token) =>
+        Soap("DeleteSignature", new { _jsns = AccountNs, signature = new { id } }, token);
+
+    public async Task<string> SaveSignature(string? id, string name, string html, string plain, CancellationToken token)
+    {
+        var signature = new Dictionary<string, object> { ["name"] = name, ["content"] = new[] {
+            new { type = "text/html", _content = html }, new { type = "text/plain", _content = plain }
+        } };
+        if (id != null) signature["id"] = id;
+        var result = await Soap(id == null ? "CreateSignature" : "ModifySignature", new { _jsns = AccountNs, signature }, token);
+        return id ?? Items(result,"signature").Select(s => Value(s,"id")).FirstOrDefault() ??
+            throw new InvalidOperationException("Identifiant de signature absent. Recharge les signatures avant de réessayer.");
+    }
+
+    public async Task<string> Upload(string path, CancellationToken token)
+    {
+        using var file = File.OpenRead(path);
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(server,"/service/upload?fmt=extended,raw&lbfums"));
+        request.Content = new StreamContent(file);
+        request.Content.Headers.ContentType = new("application/octet-stream");
+        string encoded = string.Concat(Path.GetFileName(path).Select(c => c > 127 || c == '"' || char.IsControl(c)
+            ? $"&#{(int)c:D4};" : c.ToString()));
+        request.Content.Headers.ContentDisposition = new("attachment") { FileName = "\"" + encoded + "\"" };
+        request.Headers.Add("X-Requested-With","XMLHttpRequest");
+        using var response = await http.SendAsync(request,token);
+        EnsureSuccess(response, "Le serveur a refusé la pièce jointe");
+        string result = (await response.Content.ReadAsStringAsync(token)).Trim();
+        var prefix = Regex.Match(result, @"^200,\s*'[^']*',\s*");
+        if (prefix.Success)
+        {
+            using var json = JsonDocument.Parse(result[prefix.Length..]);
+            if (json.RootElement.ValueKind == JsonValueKind.Array && json.RootElement.GetArrayLength() == 1 &&
+                Text(json.RootElement[0],"aid") is { Length: > 0 } id && !id.Contains(',')) return id;
+        }
+        throw new InvalidOperationException("Carbonio n’a pas confirmé le dépôt de la pièce jointe.");
+    }
+
+    public async Task SubmitMail(bool save, List<Recipient> recipients, string subject, string body, string html,
+        string requestId, string? replyTo, string? draftId, string[] uploads, string[] parts, CancellationToken token)
+    {
+        var message = new Dictionary<string, object> {
+            ["e"] = recipients.Select(r => new { a = r.Address, t = r.Kind }).ToArray(),
+            ["su"] = new { _content = subject }, ["mp"] = new[] { new { ct = "multipart/alternative", mp = new[] {
+                new { ct = "text/plain", content = new { _content = body } }, new { ct = "text/html", content = new { _content = html } }
+            } } }
+        };
+        if (draftId != null) message[save ? "id" : "did"] = draftId;
+        if (replyTo != null) { message["origid"] = replyTo; message["rt"] = "r"; }
+        var attach = new Dictionary<string,object>();
+        if (uploads.Length > 0) attach["aid"] = string.Join(",", uploads);
+        if (parts.Length > 0) attach["mp"] = parts.Select(part => new { mid = draftId, part, requiresSmartLinkConversion = false }).ToArray();
+        if (attach.Count > 0) message["attach"] = attach;
+        if (save)
+            await Soap("SaveDraft", new { _jsns = MailNs, m = message }, token);
+        else
+            await Soap("SendMsg", new { _jsns = MailNs, suid = requestId, m = message }, token);
+    }
+}
+
+internal sealed record AddressMatch(string Email, string Name, bool Group);

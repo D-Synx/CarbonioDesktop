@@ -1,0 +1,468 @@
+using System.Net;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+
+namespace CarbonioDesktop;
+
+internal sealed partial class MobileSession : IDisposable
+{
+    private const string ClientName = "CarbonioDesktop/0.4.4 (Windows)";
+    private readonly Uri server;
+    public string ServerHost => server.IsDefaultPort ? server.IdnHost : server.Authority;
+    private readonly HttpClient http;
+    private int apiVersion;
+    private string inboxQuery = "inid:\"2\"";
+    private string? account;
+    private CookieContainer? cookies;
+    private readonly string deviceId;
+
+    public MobileSession(Uri server) : this(server, new CookieContainer(), Guid.NewGuid().ToString("N"))
+    {
+    }
+
+    private MobileSession(Uri server, CookieContainer cookies, string deviceId)
+        : this(server, new HttpClient(new HttpClientHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = true,
+            CookieContainer = cookies,
+            AutomaticDecompression = DecompressionMethods.All
+        }), deviceId)
+    {
+        this.cookies = cookies;
+    }
+
+    internal MobileSession(Uri server, HttpClient http, string? deviceId = null)
+    {
+        if (!server.IsAbsoluteUri || server.Scheme != Uri.UriSchemeHttps ||
+            server.UserInfo.Length != 0 || server.AbsolutePath != "/" ||
+            server.Query.Length != 0 || server.Fragment.Length != 0)
+            throw new ArgumentException("Adresse HTTPS du serveur requise.", nameof(server));
+
+        this.server = server;
+        this.http = http;
+        this.deviceId = deviceId ?? Guid.NewGuid().ToString("N");
+        http.Timeout = TimeSpan.FromSeconds(25);
+        http.MaxResponseContentBufferSize = 2 * 1024 * 1024;
+        http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd(ClientName);
+        http.DefaultRequestHeaders.Add("X-Service", "MobileApp");
+        http.DefaultRequestHeaders.Add("X-Device-Model", "Windows");
+        http.DefaultRequestHeaders.Add("X-Device-Id", this.deviceId);
+    }
+
+    public static MobileSession Resume(SavedSession saved)
+    {
+        if (saved.Version is < 1 or > 3 || !Guid.TryParseExact(saved.Device, "N", out _))
+            throw new InvalidDataException("Session enregistrée invalide.");
+
+        var jar = new CookieContainer();
+        foreach (var item in saved.Cookies)
+        {
+            var cookie = new Cookie(item.Name, item.Value, item.Path)
+            {
+                Secure = true,
+                HttpOnly = true,
+                Expires = item.Expires,
+                Domain = item.Domain
+            };
+            jar.Add(saved.Server, cookie);
+        }
+
+        return new MobileSession(saved.Server, jar, saved.Device) { apiVersion = saved.Version };
+    }
+
+    public SavedSession? Snapshot()
+    {
+        if (account is null || cookies is null)
+            return null;
+
+        var entries = cookies.GetAllCookies().Cast<Cookie>()
+            .Where(cookie => !cookie.Expired && cookie.Name is ("ZM_AUTH_TOKEN" or "ZX_AUTH_TOKEN"))
+            .Select(cookie => new SavedCookie(cookie.Name, cookie.Value, cookie.Path, cookie.Domain, cookie.Expires))
+            .ToArray();
+        return entries.Length == 0 ? null : new SavedSession(server, apiVersion, deviceId, entries);
+    }
+
+    public async Task<IReadOnlyList<OtpMethod>?> BeginLogin(CarbonioQrCredentials credential, CancellationToken token)
+    {
+        if (credential.Server != server)
+            throw new InvalidOperationException("Le QR correspond à un autre serveur.");
+
+        using var capabilitiesResponse = await http.GetAsync(new Uri(server, "/zx/auth/supported"), token);
+        EnsureSuccess(capabilitiesResponse, "Le serveur ne fournit pas son service d’authentification mobile");
+        using var capabilities = await ReadJson(capabilitiesResponse, token);
+        var root = capabilities.RootElement;
+        if (!root.TryGetProperty("minApiVersion", out var min) || !min.TryGetInt32(out int minimum) ||
+            !root.TryGetProperty("maxApiVersion", out var max) || !max.TryGetInt32(out int maximum) ||
+            minimum < 1 || maximum < minimum || minimum > 3)
+            throw new InvalidOperationException("La version de l’API mobile n’est pas compatible.");
+
+        if (!root.TryGetProperty("authMethods", out var methods) || methods.ValueKind != JsonValueKind.Array ||
+            !methods.EnumerateArray().Any(method => method.ValueKind == JsonValueKind.String && method.ValueEquals("password")))
+            throw new InvalidOperationException("Le serveur n’annonce pas la connexion mobile par mot de passe.");
+
+        apiVersion = Math.Min(3, maximum);
+        using var reply = await PostJson(AuthUri("login"), new
+        {
+            auth_method = "password",
+            user = credential.Username,
+            password = credential.Password
+        }, token);
+        EnsureSuccess(reply, "Le serveur a refusé la connexion avec ce QR");
+        using var login = await ReadJson(reply, token);
+
+        if (login.RootElement.TryGetProperty("2FA", out var secondFactor) && secondFactor.ValueKind == JsonValueKind.True)
+        {
+            var choices = ReadOtpMethods(login.RootElement);
+            if (choices.Count == 0)
+                throw new InvalidOperationException("Le serveur exige une validation supplémentaire sans proposer de méthode compatible.");
+            return choices;
+        }
+
+        return null;
+    }
+
+    public async Task CompleteSecondFactor(string method, string code, CancellationToken token)
+    {
+        using var reply = await PostJson(AuthUri("otp/validate"), new
+        {
+            id = method,
+            code,
+            unsecure_device = true
+        }, token);
+        EnsureSuccess(reply, "Le serveur a refusé le code de validation");
+    }
+
+    public async Task<string> VerifyAccount(CancellationToken token)
+    {
+        using var reply = await http.GetAsync(AuthUri("myself"), token);
+        EnsureSuccess(reply, "Le serveur n’a pas confirmé la session mobile");
+        using var profile = await ReadJson(reply, token);
+        var root = profile.RootElement;
+        var confirmedAddress = root.TryGetProperty("user", out var user)
+            ? Text(user, "primaryEmail")
+            : Text(root, "primaryEmail");
+        account = string.IsNullOrWhiteSpace(confirmedAddress) ? null : confirmedAddress;
+        return account is null
+            ? throw new InvalidOperationException("Le serveur n’a pas fourni l’identité du compte connecté.")
+            : account;
+    }
+
+    public async Task<MailPage> ReadMail(string folder, string filter, int offset, CancellationToken token,
+        string sortBy = "dateDesc", string criteria = "")
+    {
+        const int pageSize = 40;
+        string query = folder == "2" ? inboxQuery : "inid:\"" + folder + "\"";
+        foreach (var choice in criteria.Split(',',StringSplitOptions.RemoveEmptyEntries).Distinct())
+            query += choice switch {
+                "unread" => " is:unread", "flagged" => " is:flagged",
+                "important" => " priority:high", "attachment" => " has:attachment",
+                _ => throw new FormatException("Filtre de messages inconnu.")
+            };
+        if (filter.Length > 0)
+            query += " (" + filter + ")";
+        if (sortBy is not ("dateAsc" or "dateDesc" or "nameAsc" or "nameDesc" or "rcptAsc" or "rcptDesc" or "subjAsc" or "subjDesc"))
+            throw new FormatException("Ordre de tri inconnu.");
+
+        var result = await Soap("Search", new
+        {
+            _jsns = "urn:zimbraMail", query, types = "message", sortBy,
+            limit = pageSize, offset, recip = "2"
+        }, token);
+        var inbox = new List<InboxMessage>();
+        foreach (var message in Items(result, "m"))
+        {
+            string? id = Value(message, "id");
+            if (id is null)
+                continue;
+            var sender = GetAddress(message, folder == "5" ? "t" : "f");
+            inbox.Add(new InboxMessage(id, sender.Name, sender.Email, Text(message, "su") ?? "(Sans objet)",
+                Text(message, "fr") ?? "", (Text(message, "f") ?? "").Contains('u'), Date(message)));
+        }
+
+        bool more = result.TryGetProperty("more", out var hasMore) &&
+            (hasMore.ValueKind == JsonValueKind.True || hasMore.ToString() == "1");
+        return new MailPage(inbox, offset, more);
+    }
+
+    public async Task<IReadOnlyList<MailFolder>> ReadFolders(CancellationToken token)
+    {
+        var result = await Soap("GetFolder", new { _jsns = "urn:zimbraMail" }, token);
+        var folders = new List<MailFolder>();
+        var aliases = new Dictionary<string, long>();
+        void Visit(JsonElement parent, string? visibleParent, bool atRoot)
+        {
+            foreach (var folder in Items(parent, "folder"))
+            {
+                string? id = Value(folder, "id"), name = Text(folder, "name");
+                string? nextParent = visibleParent;
+                if (id != null && name != null && Text(folder, "view") is (null or "message" or "conversation"))
+                {
+                    bool comments = ServerHost == "carbonio.cr-reunion.fr" &&
+                        (atRoot || Value(parent,"id") == "2") &&
+                        id is not ("2" or "3" or "4" or "5" or "6") && id.All(char.IsAsciiDigit) &&
+                        name.Equals("Comments",StringComparison.OrdinalIgnoreCase);
+                    if (comments)
+                    {
+                        aliases[id] = long.TryParse(Value(folder,"u"), out var unread) ? unread : 0;
+                        nextParent = "2";
+                    }
+                    else
+                    {
+                        folders.Add(new MailFolder(id,name,visibleParent,Value(folder,"u")));
+                        nextParent = id;
+                    }
+                }
+                Visit(folder,nextParent,false);
+            }
+        }
+        foreach (var root in Items(result,"folder")) Visit(root,null,true);
+        const string inbox = "inid:\"2\"";
+        inboxQuery = aliases.Count == 0 ? inbox : "(" + inbox + " OR " +
+            string.Join(" OR ",aliases.Keys.Select(id => "inid:\"" + id + "\"")) + ")";
+        if (aliases.Count > 0)
+        {
+            int index = folders.FindIndex(f => f.Id == "2");
+            var entry = index < 0 ? new MailFolder("2","Inbox",null,null) : folders[index];
+            long total = (long.TryParse(entry.Unread,out var unread) ? unread : 0) + aliases.Values.Sum();
+            entry = entry with { Unread = total.ToString() };
+            if (index < 0) folders.Add(entry); else folders[index] = entry;
+        }
+        return folders;
+    }
+
+    public async Task<MailDetail> OpenMail(string id, CancellationToken token)
+    {
+        var result = await Soap("GetMsg", new
+        {
+            _jsns = "urn:zimbraMail", m = new { id, html = 1, read = 0, max = 393216 }
+        }, token);
+        var message = Items(result, "m").FirstOrDefault();
+        if (message.ValueKind != JsonValueKind.Object)
+            throw new InvalidOperationException("Le serveur n’a pas renvoyé ce message.");
+
+        var sender = GetAddress(message, "f");
+        var reply = GetAddress(message, "r");
+        string subject = Text(message, "su") ?? "(Sans objet)";
+        var parts = BodyParts(message).ToArray();
+        string? Content(string media) => parts.Where(part => MediaType(part) == media)
+            .Select(part => Text(part, "content")).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+        var images = new List<InlineImage>();
+        foreach (var part in parts)
+        {
+            string? number = Value(part, "part"), cid = Text(part, "ci")?.Trim().Trim('<', '>');
+            string media = MediaType(part);
+            if (string.IsNullOrEmpty(cid) || cid.Length > 512 || number is null || number.Length > 64 ||
+                !System.Text.RegularExpressions.Regex.IsMatch(number, @"^[0-9]+(?:\.[0-9]+)*$") ||
+                media is not ("image/png" or "image/jpeg" or "image/gif" or "image/webp"))
+                continue;
+            images.Add(new InlineImage(cid, number, media));
+        }
+        var html = Content("text/html");
+        bool partial = parts.Any(p => MediaType(p) == (html is null ? "text/plain" : "text/html") &&
+            p.TryGetProperty("truncated", out var flag) && flag.ToString() is "1" or "True" or "true");
+        var recipients = Items(message, "e").Where(item => Text(item, "t") is "t" or "c" or "b")
+            .Select(item => new Recipient(Text(item,"t")!, Text(item,"p") ?? Text(item,"d") ?? "", Text(item,"a") ?? ""))
+            .ToArray();
+        var attachments = new List<DraftPart>();
+        bool editable = (sender.Email.Length == 0 || string.Equals(sender.Email, account, StringComparison.OrdinalIgnoreCase))
+            && !Items(message, "e").Any(e => Text(e,"t") is not ("f" or "t" or "c" or "b"))
+            && !Items(message, "inv").Any();
+        void Inspect(JsonElement node)
+        {
+            foreach (var part in Items(node, "mp"))
+            {
+                string media = MediaType(part);
+                if (Text(part, "cd") == "attachment" || Text(part, "filename") is { Length: > 0 })
+                {
+                    if (Value(part, "part") is { } number)
+                        attachments.Add(new DraftPart(number, Text(part, "filename") ?? "Pièce jointe"));
+                    else editable = false;
+                    if (Text(part, "ci") is not null) editable = false;
+                }
+                else if (media is "multipart/mixed" or "multipart/alternative" or "multipart/related") Inspect(part);
+                else if (media is not ("text/html" or "text/plain")) editable = false;
+            }
+        }
+        Inspect(message);
+        return new MailDetail(id, subject, sender.Name, sender.Email,
+            reply.Email.Length > 0 ? reply.Email : sender.Email,
+            Content("text/plain") ?? Text(message, "fr") ?? "", html, Date(message),
+            (Text(message, "f") ?? "").Contains('u'), recipients, images, partial, attachments, editable && !partial && Value(message,"l") == "6" && Text(message,"rt") is (null or "r") && Value(message,"autoSendTime") is null, Value(message,"origid"), Text(message,"su") ?? "");
+    }
+
+    private static string MediaType(JsonElement part) =>
+        (Text(part, "ct") ?? "").Split(';', 2)[0].Trim().ToLowerInvariant();
+
+    private static IEnumerable<JsonElement> BodyParts(JsonElement item)
+    {
+        foreach (var child in Items(item, "mp"))
+        {
+            var media = MediaType(child);
+            if (media == "message/rfc822" || string.Equals(Text(child, "cd"), "attachment", StringComparison.OrdinalIgnoreCase)
+                && !(media.StartsWith("image/", StringComparison.Ordinal) && Text(child, "ci") is not null))
+                continue;
+            yield return child;
+            if (media.StartsWith("multipart/", StringComparison.Ordinal) || media.Length == 0)
+                foreach (var part in BodyParts(child)) yield return part;
+        }
+    }
+
+    public async Task<byte[]?> ReadInlineImage(string id, InlineImage part, CancellationToken token)
+    {
+        var url = new Uri(server, "/service/home/~/?auth=co&id=" + Uri.EscapeDataString(id) + "&part=" + Uri.EscapeDataString(part.Part));
+        using var response = await http.GetAsync(url, token);
+        if (!response.IsSuccessStatusCode || !string.Equals(response.Content.Headers.ContentType?.MediaType, part.Type, StringComparison.OrdinalIgnoreCase))
+            return null;
+        return await response.Content.ReadAsByteArrayAsync(token);
+    }
+
+    public async Task<(byte[] Bytes, string Type)?> ReadSignatureImage(string source, CancellationToken token)
+    {
+        if (account == null || !Uri.TryCreate(source, UriKind.Absolute, out var url) ||
+            url.Scheme != Uri.UriSchemeHttps || url.UserInfo.Length != 0 ||
+            url.IdnHost != server.IdnHost || url.Port != server.Port ||
+            !(url.AbsolutePath.StartsWith("/service/home/", StringComparison.Ordinal) ||
+              url.AbsolutePath.StartsWith("/home/", StringComparison.Ordinal))) return null;
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Accept.ParseAdd("image/*");
+        using var response = await http.SendAsync(request, token);
+        var type = response.Content.Headers.ContentType?.MediaType?.ToLowerInvariant();
+        if (!response.IsSuccessStatusCode || type is not ("image/png" or "image/jpeg" or "image/gif" or "image/webp" or "image/bmp"))
+            return null;
+        return (await response.Content.ReadAsByteArrayAsync(token), type);
+    }
+
+    public async Task ChangeMail(string id, string operation, string? folder, CancellationToken token)
+    {
+        var action = new Dictionary<string, string> { ["id"] = id, ["op"] = operation };
+        if (folder is not null)
+            action["l"] = folder;
+
+        await Soap("MsgAction", new { _jsns = "urn:zimbraMail", action }, token);
+    }
+
+    private async Task<JsonElement> Soap<T>(string operation, T body, CancellationToken token)
+    {
+        if (account is null)
+            throw new InvalidOperationException("La session mobile n’est pas confirmée.");
+        var request = new
+        {
+            Header = new { context = new { _jsns = "urn:zimbra", account = new { by = "name", _content = account } } },
+            Body = new Dictionary<string, T> { [operation + "Request"] = body }
+        };
+        using var reply = await PostJson(new Uri(server, "/service/soap/" + operation + "Request"), request, token);
+        EnsureSuccess(reply, "Carbonio a refusé la demande");
+        using var json = await ReadJson(reply, token);
+        if (!json.RootElement.TryGetProperty("Body", out var response) ||
+            !response.TryGetProperty(operation + "Response", out var result))
+            throw new InvalidOperationException("Carbonio n’a pas confirmé cette opération.");
+
+        return result.Clone();
+    }
+
+    private static IEnumerable<JsonElement> Items(JsonElement element, string property)
+    {
+        if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty(property, out var value))
+            yield break;
+        if (value.ValueKind == JsonValueKind.Object)
+            yield return value;
+        if (value.ValueKind == JsonValueKind.Array)
+            foreach (var item in value.EnumerateArray())
+                if (item.ValueKind == JsonValueKind.Object)
+                    yield return item;
+    }
+
+    private static (string Name, string Email) GetAddress(JsonElement message, string type)
+    {
+        foreach (var item in Items(message, "e"))
+            if (Text(item, "t") == type)
+            {
+                string address = Text(item, "a") ?? "";
+                return (Text(item, "p") ?? Text(item, "d") ?? address, address);
+            }
+        return ("", "");
+    }
+
+    private static DateTimeOffset? Date(JsonElement message)
+    {
+        return long.TryParse(Value(message, "d"), out long timestamp) && timestamp is >= 0 and <= 253402300799999
+            ? DateTimeOffset.FromUnixTimeMilliseconds(timestamp)
+            : null;
+    }
+
+    private static string? Value(JsonElement item, string property)
+    {
+        if (!item.TryGetProperty(property, out var value))
+            return null;
+        return value.ValueKind == JsonValueKind.Number ? value.GetRawText() :
+            value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+    }
+
+    private Uri AuthUri(string action) => new(server, $"/zx/auth/v{apiVersion}/{action}");
+
+    private async Task<HttpResponseMessage> PostJson<T>(Uri url, T payload, CancellationToken token)
+    {
+        using var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+        return await http.PostAsync(url, content, token);
+    }
+
+    private static List<OtpMethod> ReadOtpMethods(JsonElement response)
+    {
+        var methods = new List<OtpMethod>();
+        if (response.TryGetProperty("otp", out var otp) && otp.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in otp.EnumerateArray())
+            {
+                var id = Text(item, "id");
+                if (!string.IsNullOrWhiteSpace(id))
+                    methods.Add(new OtpMethod(id, Text(item, "label") ?? "Authentificateur"));
+            }
+        }
+        return methods;
+    }
+
+    private static string? Text(JsonElement element, string property)
+    {
+        if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty(property, out var value))
+            return null;
+        if (value.ValueKind == JsonValueKind.Array && value.GetArrayLength() > 0) value = value[0];
+        if (value.ValueKind == JsonValueKind.Object && value.TryGetProperty("_content", out var content)) value = content;
+        return value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+    }
+
+    private static async Task<JsonDocument> ReadJson(HttpResponseMessage reply, CancellationToken token)
+    {
+        using var stream = await reply.Content.ReadAsStreamAsync(token);
+        var document = await JsonDocument.ParseAsync(stream, cancellationToken: token);
+        if (document.RootElement.ValueKind == JsonValueKind.Object)
+            return document;
+        document.Dispose();
+        throw new JsonException();
+    }
+
+    private static void EnsureSuccess(HttpResponseMessage response, string message)
+    {
+        if (!response.IsSuccessStatusCode)
+            throw new MailServerException(response.StatusCode, $"{message} (HTTP {(int)response.StatusCode}).");
+    }
+
+    public void Dispose() => http.Dispose();
+}
+
+internal sealed record OtpMethod(string Id, string Label);
+internal sealed record InboxMessage(string Id, string Sender, string Address, string Subject, string Preview, bool Unread, DateTimeOffset? Date);
+internal sealed record MailPage(IReadOnlyList<InboxMessage> Messages, int Offset, bool More);
+internal sealed record MailFolder(string Id, string Name, string? ParentId, string? Unread);
+internal sealed record MailDetail(string Id, string Subject, string Sender, string Address, string ReplyTo,
+    string Content, string? Html, DateTimeOffset? Date, bool Unread, Recipient[] Recipients, List<InlineImage> Images, bool Truncated, List<DraftPart> Attachments, bool EditableDraft, string? OriginalId, string DraftSubject);
+internal sealed record DraftPart(string Part, string Name);
+internal sealed record Recipient(string Kind, string Name, string Address);
+internal sealed record InlineImage(string Cid, string Part, string Type);
+internal sealed class MailServerException(HttpStatusCode status, string message) : InvalidOperationException(message)
+{
+    public HttpStatusCode Status { get; } = status;
+}

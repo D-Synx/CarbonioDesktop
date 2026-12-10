@@ -1,0 +1,187 @@
+// Display email markup in its own style tree. Only rebuilt elements enter the live document.
+const messageReader = (() => {
+  const host = document.getElementById('body');
+  const root = host.attachShadow({mode:'open'});
+  const names = new Set(('a abbr address article b big blockquote br caption center cite code col colgroup ' +
+    'dd del div dl dt em figcaption figure font footer h1 h2 h3 h4 h5 h6 header hr i img ins kbd li ' +
+    'main mark ol p pre s section small span strike strong sub sup table tbody td tfoot th thead tr u ul wbr').split(' '));
+  const drop = new Set('script style title meta link base object embed iframe svg math form input button textarea select audio video template noscript'.split(' '));
+  const properties = new Set(('color background-color font-family font-size font-weight font-style line-height ' +
+    'text-align text-decoration text-decoration-line text-decoration-color text-transform text-indent letter-spacing ' +
+    'word-spacing white-space overflow-wrap word-break vertical-align border-collapse border-spacing table-layout ' +
+    'width max-width height max-height display list-style-type direction').split(' '));
+  const baseline = `
+    :host {display:block;min-width:0;max-width:100%;isolation:isolate;contain:layout paint;container-type:inline-size}
+    .viewport {overflow:auto;max-width:100%;font:400 1rem/1.5 Roboto,Arial,sans-serif;color:#333}
+    .plain {white-space:pre-wrap;overflow-wrap:anywhere}
+    .letter {overflow-wrap:anywhere}
+    .letter :where(*) {box-sizing:border-box}
+    .letter :where(img,table,div) {max-width:100%}
+    .letter :where(img) {height:auto;vertical-align:middle}
+    .letter :where(p) {margin:0 0 .75em}
+    .letter :where(a) {color:#225ca8;text-decoration:underline}
+    .letter :where(blockquote) {border-inline-start:3px solid #cfd5dc;margin:.8em 0;padding-inline-start:1em;color:#555}
+    .letter :where(pre) {white-space:pre-wrap}
+    .letter :where(th) {text-align:start}
+    .letter :where(table) {font-size:inherit}
+  `;
+  let displayed = null;
+  let external = [];
+  let regional = false;
+  const regionalImages = new Map([
+    ['/static/custom/mail_trait24v3.png','/theme/mail_trait24v3.png'],
+    ['/static/custom/mail_logo24v3.jpg','/theme/mail_logo24v3.jpg'],
+    ['/static/custom/logo_clair_2.png','/region-logo.png']
+  ]);
+  function cssText(style) {
+    const safe = document.createElement('span').style;
+    for (const key of style) {
+      if (!properties.has(key) && !/^(?:margin|padding)(?:-(?:left|right|top|bottom))?$|^border(?:-(?:top|right|bottom|left))?(?:-(?:width|style|color|radius))?$/.test(key))
+        continue;
+      const value = style.getPropertyValue(key);
+      // Support plain CSS values and explicit color functions. Exclude references, escapes and resource functions.
+      if (value.length > 240 || /[^\w\s.,#%'"()+/-]/.test(value) ||
+          /[()]/.test(value.replace(/(?:rgba?|hsla?)\([\d.,%\s/+\-deg]*\)/gi,''))) continue;
+      if (key === 'display' && !/^(?:none|block|inline|inline-block|table|table-cell|table-row)$/.test(value)) continue;
+      safe.setProperty(key,value,style.getPropertyPriority(key));
+    }
+    if (!safe.backgroundColor && style.backgroundColor && !style.backgroundImage.match(/url|image/i))
+      safe.backgroundColor = CSS.supports('color',style.backgroundColor) && !/[\\]|var\(/i.test(style.backgroundColor) ? style.backgroundColor : '';
+    return safe.cssText;
+  }
+  function sheetRules(nodes) {
+    const rules = [];
+    function read(list, nested = false) {
+      const result = [];
+      for (const rule of list) {
+        if (rule.type === CSSRule.MEDIA_RULE && !nested &&
+            /^(?:(?:only )?screen and )?\((min|max)-width:\s*\d+(?:\.\d+)?(?:px|em|rem)\)$/i.test(rule.conditionText)) {
+          const condition = rule.conditionText.slice(rule.conditionText.indexOf('('));
+          result.push('@container ' + condition + '{' + read(rule.cssRules,true) + '}');
+        } else if (rule.type === CSSRule.STYLE_RULE && rule.selectorText.length < 500) {
+          const selectors = rule.selectorText.split(',').map(s => s.trim()).filter(s => /^[a-z\d_.#* >+-]+$/i.test(s));
+          const declarations = cssText(rule.style);
+          if (selectors.length && declarations) result.push(selectors.map(s => '.letter ' + s.replace(/\bbody\b/gi,'.mail-body')).join(',') + '{' + declarations + '}');
+        }
+      }
+      return result.join('\n');
+    }
+    for (const node of nodes) {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(node.textContent);
+      rules.push(read(sheet.cssRules));
+    }
+    return rules.join('\n');
+  }
+  function webUrl(raw) {
+    try {
+      const url = new URL(raw);
+      return ['https:','http:'].includes(url.protocol) && !url.username && !url.password && url.hostname !== location.hostname ? url : null;
+    } catch {return null;}
+  }
+  function regionalAsset(url) {
+    return url?.origin === 'https://carbonio.cr-reunion.fr' && !url.username && !url.password
+      ? regionalImages.get(url.pathname) : undefined;
+  }
+  function imageSource(from, to, mail) {
+    const raw = from.getAttribute('pnsrc') || from.getAttribute('dfsrc') || from.getAttribute('src') || '';
+    if (regional && raw && !raw.startsWith('//') && (raw.startsWith('/static/custom/') || /^https:/i.test(raw))) {
+      const candidate = raw.startsWith('/') ? new URL(raw,'https://carbonio.cr-reunion.fr') : webUrl(raw);
+      const path = regionalAsset(candidate);
+      if (path) {
+        to.alt = from.getAttribute('alt') || '';
+        to.src = path;
+        return true;
+      }
+    }
+    const alt = from.getAttribute('alt') || '';
+    to.alt = alt;
+    if (/^cid:/i.test(raw)) {
+      const cid = raw.slice(4).replace(/^<|>$/g,'');
+      const part = mail.images?.find(p => p.cid === cid);
+      if (part) {to.src = '/inline/' + encodeURIComponent(mail.id) + '/' + part.part; return true;}
+    }
+    if (raw.startsWith('/service/home/~/')) {
+      const local = new URL(raw,location.origin);
+      const part = mail.images?.find(p => p.part === local.searchParams.get('part'));
+      if (local.pathname === '/service/home/~/' && local.searchParams.get('id') === mail.id && part) {
+        to.src = '/inline/' + encodeURIComponent(mail.id) + '/' + part.part;
+        return true;
+      }
+    }
+    if (/^data:image\/(?:png|jpeg|gif|webp);base64,[A-Za-z0-9+/=\s]+$/i.test(raw)) {to.src = raw; return true;}
+    const url = webUrl(raw);
+    if (url?.protocol === 'https:') {
+      to.referrerPolicy = 'no-referrer';
+      external.push([to,url.href]);
+    }
+    // Hidden while blocked, unless the sender supplied useful replacement text.
+    to.hidden = !alt;
+    return Boolean(alt || url);
+  }
+  function attributes(from,to) {
+    for (const name of ['class','id','title','lang','dir','align','valign','bgcolor','color','face','size','width','height',
+        'colspan','rowspan','span','cellpadding','cellspacing','border','scope','start','type','role']) {
+      const value = from.getAttribute(name);
+      if (value && value.length < 256) to.setAttribute(name,value);
+    }
+    to.style.cssText = cssText(from.style);
+  }
+  function copy(parent,source,mail,depth=0) {
+    if (depth > 100) return;
+    for (const node of source.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE) {parent.append(node.textContent);continue;}
+      if (node.nodeType !== Node.ELEMENT_NODE || node.namespaceURI !== 'http://www.w3.org/1999/xhtml' || drop.has(node.localName)) continue;
+      if (!names.has(node.localName)) {copy(parent,node,mail,depth+1);continue;}
+      const el = document.createElement(node.localName);
+      attributes(node,el);
+      if (el.localName === 'img' && !imageSource(node,el,mail)) {
+        if (el.alt) parent.append(el.alt);
+        continue;
+      }
+      if (el.localName === 'a') {
+        const url = webUrl(node.getAttribute('href'));
+        if (url) {el.href = url.href;el.title = url.href;}
+      }
+      parent.append(el);
+      copy(el,node,mail,depth+1);
+    }
+  }
+  root.addEventListener('click',event => {
+    const link = event.target.closest?.('a[href]');
+    if (!link) return;
+    event.preventDefault();
+    if (event.isTrusted && displayed) call('openLink',{url:link.href});
+  });
+  root.addEventListener('auxclick',event => event.preventDefault());
+  function clear() {root.replaceChildren();external = [];displayed = null;by('showImages').hidden = true;}
+  function show(mail,isRegional) {
+    regional = isRegional;
+    clear();
+    displayed = mail;
+    const style = document.createElement('style'); style.textContent = baseline;
+    const viewport = document.createElement('div');viewport.className = 'viewport';
+    const letter = document.createElement('div');
+    if (mail.html) {
+      const detached = document.implementation.createHTMLDocument('');
+      detached.documentElement.innerHTML = mail.html;
+      style.textContent += sheetRules(detached.querySelectorAll('style'));
+      letter.className = 'letter';
+      const inner = document.createElement('div');
+      attributes(detached.body,inner);
+      inner.classList.add('mail-body');
+      copy(inner,detached.body,mail);
+      letter.append(inner);
+    }
+    if (!mail.html || (!letter.textContent.trim() && !letter.querySelector('img'))) {
+      letter.className = 'plain';letter.textContent = mail.content || '';
+    }
+    viewport.append(letter);root.append(style,viewport);
+    by('showImages').hidden = external.length === 0;
+  }
+  function loadImages() {
+    for (const [img,src] of external) {img.hidden = false;img.src = src;}
+    external = [];by('showImages').hidden = true;
+  }
+  return {show,clear,loadImages,cssText,regionalAsset};
+})();

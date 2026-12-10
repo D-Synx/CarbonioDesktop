@@ -1,2 +1,63 @@
-# CarbonioDesktop
-Client de messagerie Windows indépendant pour Carbonio, avec rédaction avancée, annuaire et signatures.
+# Carbonio Desktop 0.4.4
+
+Client Windows x64 pour la messagerie Carbonio avec une interface web embarquée. La connexion passe par le service mobile Carbonio. L’interface de messagerie intégrée utilise une présentation inspirée de Carbonio, avec des dossiers, une liste de messages et un volet de lecture.
+
+## Apparence de la messagerie régionale
+
+Les six captures HTML pointent vers le shell 14.0.1 (révision `319170315ffad8e3f541f10bb20319085f5ce014`) et le module mails (révision `21dee67ff718b1a4c8eff80a1e4f3633d37da201`). Les feuilles liées `style.d2502157.css` et `54.css` ont été examinées séparément des styles du calendrier. Le premier fichier déclare Roboto. Les quatre graisses latines livrées correspondent octet pour octet aux fichiers WOFF2 servis par la Région. La licence accompagne les polices dans `Theme/Roboto-LICENSE.txt`.
+
+La palette claire, ses états de survol, de focus et de sélection, ainsi que les couleurs d’avatars sont consignés dans `Theme/mail.css`. Le shell déclare Carbonio Design System 12.0.0. La configuration publique régionale consultée le 9 décembre 2026 désactive le mode sombre et indique les logos de l’instance. Le bandeau affiche le symbole Carbonio seul et la mention « UI Windows » suivie de la version de l’application.
+
+Le bandeau gris mesure 3,75 rem, les en-têtes de dossier et de lecture 3 rem, les lignes de messages 4 rem et les avatars 2,625 rem. Le volet dossiers s’adapte à la largeur disponible. L’éditeur, les contrôles de session et la pagination sont propres au client Windows. La copie privée des pages ne fait pas partie des sources.
+
+Références : [shell déployé](https://github.com/zextras/carbonio-shell-ui/tree/319170315ffad8e3f541f10bb20319085f5ce014), [module mails déployé](https://github.com/zextras/carbonio-mails-ui/tree/21dee67ff718b1a4c8eff80a1e4f3633d37da201), [bibliothèque de composants](https://www.npmjs.com/package/@zextras/carbonio-design-system/v/12.0.0).
+
+## Ressources vérifiées dans la capture Save All Resources
+
+La version 0.3.5 embarque les 28 fichiers Roboto WOFF2 de la capture. Les quatre graisses couvrent sept sous-ensembles de caractères. WebView2 choisit les fichiers par plage Unicode. La barre de rédaction utilise la feuille Oxide correspondant à TinyMCE 6.8.6 et les pictogrammes des quatre commandes disponibles.
+
+La fenêtre adopte le favicon régional après association au serveur de la Région. Lorsqu’un message de cette instance référence le logo clair, `mail_logo24v3.jpg` ou `mail_trait24v3.png` dans le répertoire régional `/static/custom/`, le lecteur utilise les octets embarqués. L’auteur du message garde la maîtrise de sa signature. Les autres images HTTPS distantes restent soumises au bouton de chargement.
+
+## Utilisation
+
+1. Lance `CarbonioDesktop-0.4.4.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
+2. Choisis **Connexion par QR**, colle le texte du QR ou sélectionne une image PNG, JPEG ou BMP. Vérifie le serveur et le compte affichés, puis confirme. Si le serveur l’exige, saisis aussi le code de validation en deux étapes.
+3. Depuis la messagerie, ouvre tes dossiers et messages, recherche, rédige ou réponds. Tu peux aussi marquer un message comme lu ou non lu, le déplacer ou le mettre à la corbeille.
+
+Sur le compte régional, **Boîte de réception** regroupe les messages directs de la réception et du dossier **Comments** situé à la racine ou directement dans la réception. Ses sous-dossiers restent accessibles sous **Boîte de réception**, avec leurs noms et leur hiérarchie. Cette présentation est locale au client Windows.
+
+Le bouton **Filtres** dans le bandeau du dossier combine les critères Non lus, Marqués, Importants et Avec pièce jointe. Le tri par date, correspondant ou objet et les filtres portent sur tout le dossier. Les choix sont conservés par dossier pendant la session. En bas de la liste, la plage affichée accompagne les commandes Page précédente, Actualiser et Page suivante.
+
+Fais glisser la séparation entre les dossiers et la liste des messages, ou celle entre la liste et la lecture. En rédaction, tu peux aussi ajuster la séparation entre les dossiers et l’éditeur. Les proportions sont mémorisées sur ce poste pour chaque vue. Un double-clic sur une séparation rétablit les largeurs par défaut de la vue. Au clavier, utilise Tab puis les flèches gauche et droite.
+
+Windows protège les cookies de la session sur le poste, pour ton compte Windows. Le client vérifie la session auprès de Carbonio au prochain démarrage et redemande le QR si elle a expiré. Le QR et son mot de passe ne sont pas conservés. Le bouton **Déconnexion** efface la session locale et revient à la connexion par QR.
+
+## Lecture et rédaction HTML
+
+Les sept extraits supplémentaires montrent le volet de lecture avec l’expéditeur, la date et les destinataires, ainsi que l’éditeur du webmail. Le client demande maintenant le corps HTML à Carbonio et utilise la version texte lorsqu’elle est nécessaire. Le thème du message est isolé de celui de la fenêtre. La lecture prend en charge les cellules fusionnées, les marges, les couleurs, les titres, les citations, les liens HTTP(S) et les styles de classes courants. Les liens web s’ouvrent dans le navigateur Windows.
+
+Les images PNG, JPEG, GIF et WebP intégrées sont prises en charge. Pour les images référencées par identifiant de contenu (CID), le serveur doit autoriser la lecture de la partie MIME avec la session existante. Le bouton **Afficher les images externes de ce message** charge les images HTTPS distantes pour cette lecture. Les scripts et les feuilles de style distantes des messages sont écartés. Les très grandes images, certains styles Outlook et les ressources distantes indisponibles peuvent donner un rendu différent du webmail.
+
+## Destinataires, rédaction et signatures
+
+Dans **Nouveau message**, saisis au moins deux caractères dans **À**, **Cc** ou **Cci**. Carbonio interroge les contacts et l’annuaire global de la session. Choisis une proposition à la souris ou avec les flèches et Entrée. Les adresses saisies à la main peuvent être séparées par une virgule ou un point-virgule. Le client accepte jusqu’à 30 destinataires distincts.
+
+**Options → Listes de diffusion** recharge les listes dont le compte est membre ou propriétaire. Clique sur une liste pour l’ajouter aux destinataires. **Options → Messagerie** recharge les dossiers et les messages depuis le serveur.
+
+La rédaction propose titres, citation, listes, alignement, couleur, liens, gras, italique et soulignement. **Joindre un fichier** accepte une sélection multiple. Les fichiers sont transférés avec la session du compte lors de l’enregistrement ou de l’envoi. **Enregistrer le brouillon** conserve le message sur le serveur et ferme la rédaction. Pour le reprendre, ouvre le message dans **Brouillons** puis choisis **Reprendre le brouillon**. Les brouillons tronqués, programmés ou contenant des parties intégrées non prises en charge s’ouvrent en lecture. **Répondre à tous** reprend l’expéditeur et les destinataires visibles.
+
+Dans **Options → Signatures**, sélectionne une signature existante ou **Créer une signature…**. Le contenu peut être saisi en texte, avec la barre de mise en forme ou en HTML, puis enregistré sur le compte. Les sélecteurs **Nouveaux messages** et **Réponses** définissent deux choix indépendants pour l’adresse principale. Dans un message, le sélecteur **Signature** remplace ou retire la signature. Les aperçus de rédaction et de réglage affichent les images de signature. Les logos régionaux connus utilisent les ressources embarquées. Les images du porte-documents Carbonio utilisent la session du compte et les images HTTPS externes se chargent depuis leur adresse. L’envoi conserve l’adresse de la signature.
+
+Si l’interface ne peut pas démarrer, le programme affiche une erreur de chargement dans sa fenêtre. **Réessayer** relance le composant web embarqué.
+
+## Compilation
+
+La compilation nécessite le SDK .NET 10 et un accès à NuGet.
+
+```powershell
+dotnet publish CarbonioDesktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -p:EnableCompressionInSingleFile=true
+```
+
+L’exécutable inclut le runtime .NET. Installe le [runtime Microsoft Edge WebView2](https://developer.microsoft.com/fr-fr/microsoft-edge/webview2/) sur le poste au besoin.
+
+La lecture des QR codes utilise ZXing.Net et ses liaisons Windows, distribués sous licence Apache 2.0. Voir `ZXing-LICENSE.txt`.
