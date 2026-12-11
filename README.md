@@ -1,4 +1,4 @@
-# Carbonio Desktop 0.4.4
+# Carbonio Desktop 0.4.5
 
 Client Windows x64 pour la messagerie Carbonio avec une interface web embarquée. La connexion passe par le service mobile Carbonio. L’interface de messagerie intégrée utilise une présentation inspirée de Carbonio, avec des dossiers, une liste de messages et un volet de lecture.
 
@@ -20,7 +20,7 @@ La fenêtre adopte le favicon régional après association au serveur de la Rég
 
 ## Utilisation
 
-1. Lance `CarbonioDesktop-0.4.4.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
+1. Lance `CarbonioDesktop-0.4.5.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
 2. Choisis **Connexion par QR**, colle le texte du QR ou sélectionne une image PNG, JPEG ou BMP. Vérifie le serveur et le compte affichés, puis confirme. Si le serveur l’exige, saisis aussi le code de validation en deux étapes.
 3. Depuis la messagerie, ouvre tes dossiers et messages, recherche, rédige ou réponds. Tu peux aussi marquer un message comme lu ou non lu, le déplacer ou le mettre à la corbeille.
 
@@ -36,7 +36,7 @@ Windows protège les cookies de la session sur le poste, pour ton compte Windows
 
 Les sept extraits supplémentaires montrent le volet de lecture avec l’expéditeur, la date et les destinataires, ainsi que l’éditeur du webmail. Le client demande maintenant le corps HTML à Carbonio et utilise la version texte lorsqu’elle est nécessaire. Le thème du message est isolé de celui de la fenêtre. La lecture prend en charge les cellules fusionnées, les marges, les couleurs, les titres, les citations, les liens HTTP(S) et les styles de classes courants. Les liens web s’ouvrent dans le navigateur Windows.
 
-Les images PNG, JPEG, GIF et WebP intégrées sont prises en charge. Pour les images référencées par identifiant de contenu (CID), le serveur doit autoriser la lecture de la partie MIME avec la session existante. Le bouton **Afficher les images externes de ce message** charge les images HTTPS distantes pour cette lecture. Les scripts et les feuilles de style distantes des messages sont écartés. Les très grandes images, certains styles Outlook et les ressources distantes indisponibles peuvent donner un rendu différent du webmail.
+Les images PNG, JPEG, GIF, WebP, BMP et AVIF intégrées sont prises en charge. Pour les images référencées par identifiant de contenu (CID), le serveur doit autoriser la lecture de la partie MIME avec la session existante. Le lecteur associe également les images au numéro de partie ou au champ MIME Content-Location. Les téléchargements d’images du compte acceptent jusqu’à 12 Mio par image et vérifient le format reçu. Le bouton **Afficher les images externes de ce message** charge les images HTTPS distantes pour cette lecture. Les scripts et les feuilles de style distantes des messages sont écartés. Les très grandes images, certains styles Outlook et les ressources distantes indisponibles peuvent donner un rendu différent du webmail.
 
 ## Destinataires, rédaction et signatures
 

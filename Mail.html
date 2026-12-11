@@ -371,7 +371,7 @@
     by('readState').textContent = message.unread ? 'Marquer comme lu' : 'Marquer comme non lu';
     by('trash').hidden = folder === '3';
     by('partialMessage').hidden = !message.truncated;
-    messageReader.show(message,regional);
+    messageReader.show(message);
   }
   function requestId() {
     const bytes = crypto.getRandomValues(new Uint8Array(16));

@@ -7,7 +7,7 @@ namespace CarbonioDesktop;
 
 internal sealed partial class MobileSession : IDisposable
 {
-    private const string ClientName = "CarbonioDesktop/0.4.4 (Windows)";
+    private const string ClientName = "CarbonioDesktop/0.4.5 (Windows)";
     private readonly Uri server;
     public string ServerHost => server.IsDefaultPort ? server.IdnHost : server.Authority;
     private readonly HttpClient http;
@@ -254,11 +254,12 @@ internal sealed partial class MobileSession : IDisposable
         {
             string? number = Value(part, "part"), cid = Text(part, "ci")?.Trim().Trim('<', '>');
             string media = MediaType(part);
-            if (string.IsNullOrEmpty(cid) || cid.Length > 512 || number is null || number.Length > 64 ||
-                !System.Text.RegularExpressions.Regex.IsMatch(number, @"^[0-9]+(?:\.[0-9]+)*$") ||
-                media is not ("image/png" or "image/jpeg" or "image/gif" or "image/webp"))
+            string? location = Text(part, "cl");
+            if (!IsRasterPart(media) || number is null || number.Length > 64 ||
+                !System.Text.RegularExpressions.Regex.IsMatch(number, @"^[0-9]+(?:\.[0-9]+)*$"))
                 continue;
-            images.Add(new InlineImage(cid, number, media));
+            images.Add(new InlineImage(cid is { Length: <= 512 } ? cid : null, number,
+                location is { Length: <= 8192 } ? location : null));
         }
         var html = Content("text/html");
         bool partial = parts.Any(p => MediaType(p) == (html is null ? "text/plain" : "text/html") &&
@@ -302,7 +303,7 @@ internal sealed partial class MobileSession : IDisposable
         {
             var media = MediaType(child);
             if (media == "message/rfc822" || string.Equals(Text(child, "cd"), "attachment", StringComparison.OrdinalIgnoreCase)
-                && !(media.StartsWith("image/", StringComparison.Ordinal) && Text(child, "ci") is not null))
+                && !IsRasterPart(media))
                 continue;
             yield return child;
             if (media.StartsWith("multipart/", StringComparison.Ordinal) || media.Length == 0)
@@ -310,30 +311,57 @@ internal sealed partial class MobileSession : IDisposable
         }
     }
 
-    public async Task<byte[]?> ReadInlineImage(string id, InlineImage part, CancellationToken token)
+    private static bool IsRasterPart(string media) => media is "image/png" or "image/x-png" or "image/jpeg"
+        or "image/jpg" or "image/pjpeg" or "image/gif" or "image/webp" or "image/bmp" or "image/x-ms-bmp"
+        or "image/avif" or "application/octet-stream";
+
+    public Task<(byte[] Bytes, string Type)?> ReadInlineImage(string id, InlineImage part, CancellationToken token)
     {
         var url = new Uri(server, "/service/home/~/?auth=co&id=" + Uri.EscapeDataString(id) + "&part=" + Uri.EscapeDataString(part.Part));
-        using var response = await http.GetAsync(url, token);
-        if (!response.IsSuccessStatusCode || !string.Equals(response.Content.Headers.ContentType?.MediaType, part.Type, StringComparison.OrdinalIgnoreCase))
-            return null;
-        return await response.Content.ReadAsByteArrayAsync(token);
+        return ReadMailboxImage(url, token);
     }
 
-    public async Task<(byte[] Bytes, string Type)?> ReadSignatureImage(string source, CancellationToken token)
-    {
-        if (account == null || !Uri.TryCreate(source, UriKind.Absolute, out var url) ||
-            url.Scheme != Uri.UriSchemeHttps || url.UserInfo.Length != 0 ||
-            url.IdnHost != server.IdnHost || url.Port != server.Port ||
-            !(url.AbsolutePath.StartsWith("/service/home/", StringComparison.Ordinal) ||
-              url.AbsolutePath.StartsWith("/home/", StringComparison.Ordinal))) return null;
+    public Task<(byte[] Bytes, string Type)?> ReadSignatureImage(string source, CancellationToken token) =>
+        ReadMailboxImage(Uri.TryCreate(source, UriKind.Absolute, out var url) ? url : null, token);
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        request.Headers.Accept.ParseAdd("image/*");
-        using var response = await http.SendAsync(request, token);
-        var type = response.Content.Headers.ContentType?.MediaType?.ToLowerInvariant();
-        if (!response.IsSuccessStatusCode || type is not ("image/png" or "image/jpeg" or "image/gif" or "image/webp" or "image/bmp"))
-            return null;
-        return (await response.Content.ReadAsByteArrayAsync(token), type);
+    private bool IsMailboxImageUrl(Uri url) => url.Scheme == Uri.UriSchemeHttps && url.UserInfo.Length == 0 &&
+        url.IdnHost == server.IdnHost && url.Port == server.Port &&
+        (url.AbsolutePath.StartsWith("/service/home/", StringComparison.Ordinal) || url.AbsolutePath.StartsWith("/home/", StringComparison.Ordinal));
+
+    private async Task<(byte[] Bytes, string Type)?> ReadMailboxImage(Uri? url, CancellationToken token)
+    {
+        const int maxBytes = 12 * 1024 * 1024;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(http.Timeout);
+        for (int attempt = 0; account != null && url != null && IsMailboxImageUrl(url) && attempt < 4; attempt++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.Accept.ParseAdd("image/*");
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            if ((int)response.StatusCode is 301 or 302 or 303 or 307 or 308)
+            {
+                if (response.Headers.Location is not { } target || !Uri.TryCreate(url, target, out url)) return null;
+                continue;
+            }
+            string? declared = response.Content.Headers.ContentType?.MediaType?.ToLowerInvariant();
+            if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > maxBytes ||
+                (declared != null && !IsRasterPart(declared))) return null;
+            await response.Content.LoadIntoBufferAsync(maxBytes, timeout.Token);
+            var bytes = await response.Content.ReadAsByteArrayAsync(timeout.Token);
+            return RasterType(bytes) is { } type ? (bytes, type) : null;
+        }
+        return null;
+    }
+
+    private static string? RasterType(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return "image/png";
+        if (bytes.StartsWith((ReadOnlySpan<byte>)[0xff, 0xd8, 0xff])) return "image/jpeg";
+        if (bytes.StartsWith("GIF87a"u8) || bytes.StartsWith("GIF89a"u8)) return "image/gif";
+        if (bytes.Length >= 12 && bytes.StartsWith("RIFF"u8) && bytes.Slice(8, 4).SequenceEqual("WEBP"u8)) return "image/webp";
+        if (bytes.Length >= 14 && bytes.StartsWith("BM"u8)) return "image/bmp";
+        if (bytes.Length >= 16 && (bytes[4..].StartsWith("ftypavif"u8) || bytes[4..].StartsWith("ftypavis"u8))) return "image/avif";
+        return null;
     }
 
     public async Task ChangeMail(string id, string operation, string? folder, CancellationToken token)
@@ -461,7 +489,7 @@ internal sealed record MailDetail(string Id, string Subject, string Sender, stri
     string Content, string? Html, DateTimeOffset? Date, bool Unread, Recipient[] Recipients, List<InlineImage> Images, bool Truncated, List<DraftPart> Attachments, bool EditableDraft, string? OriginalId, string DraftSubject);
 internal sealed record DraftPart(string Part, string Name);
 internal sealed record Recipient(string Kind, string Name, string Address);
-internal sealed record InlineImage(string Cid, string Part, string Type);
+internal sealed record InlineImage(string? Cid, string Part, string? Location);
 internal sealed class MailServerException(HttpStatusCode status, string message) : InvalidOperationException(message)
 {
     public HttpStatusCode Status { get; } = status;

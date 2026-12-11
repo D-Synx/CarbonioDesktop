@@ -27,7 +27,6 @@ const messageReader = (() => {
   `;
   let displayed = null;
   let external = [];
-  let regional = false;
   const regionalImages = new Map([
     ['/static/custom/mail_trait24v3.png','/theme/mail_trait24v3.png'],
     ['/static/custom/mail_logo24v3.jpg','/theme/mail_logo24v3.jpg'],
@@ -83,41 +82,65 @@ const messageReader = (() => {
     return url?.origin === 'https://carbonio.cr-reunion.fr' && !url.username && !url.password
       ? regionalImages.get(url.pathname) : undefined;
   }
-  function imageSource(from, to, mail) {
-    const raw = from.getAttribute('pnsrc') || from.getAttribute('dfsrc') || from.getAttribute('src') || '';
-    if (regional && raw && !raw.startsWith('//') && (raw.startsWith('/static/custom/') || /^https:/i.test(raw))) {
-      const candidate = raw.startsWith('/') ? new URL(raw,'https://carbonio.cr-reunion.fr') : webUrl(raw);
-      const path = regionalAsset(candidate);
-      if (path) {
-        to.alt = from.getAttribute('alt') || '';
-        to.src = path;
-        return true;
+  function imageReferences(node, editing = false) {
+    const keys = ['pnsrc','dfsrc','data-src','data-mce-src','src'];
+    if (editing) keys.unshift('data-mail-src');
+    return [...new Set(keys.map(key => node.getAttribute(key)?.trim()).filter(Boolean))];
+  }
+  function imageUrl(raw) {
+    try {
+      const url = new URL(raw,mailOrigin + '/');
+      return url.protocol === 'https:' && !url.username && !url.password && url.origin !== location.origin ? url : null;
+    } catch {return null;}
+  }
+  function isRasterData(raw) {
+    return /^data:image\/(?:png|jpeg|gif|webp|bmp|avif);base64,[A-Za-z0-9+/=\s]+$/i.test(raw);
+  }
+  function previewUrl(url) {
+    const asset = regional && regionalAsset(url);
+    if (asset) return asset;
+    if (url.origin === mailOrigin && /^\/(?:service\/)?home\//.test(url.pathname))
+      return '/signature-image?url=' + encodeURIComponent(url.href);
+    return url.href;
+  }
+  function contentId(raw) {
+    let value = (raw || '').trim().replace(/^cid:/i,'');
+    try {value = decodeURIComponent(value);} catch { /* Literal percent in an ID */ }
+    return value.replace(/^<|>$/g,'').trim();
+  }
+  function imageSource(from,to,mail) {
+    to.alt = from.getAttribute('alt') || '';
+    const parts = mail.images || [];
+    let deferred;
+    for (const raw of imageReferences(from)) {
+      let part;
+      if (/^cid:/i.test(raw)) {
+        const id = contentId(raw);
+        if (id) part = parts.find(p => contentId(p.cid) === id);
+      } else {
+        part = parts.find(p => p.location && p.location === raw);
       }
-    }
-    const alt = from.getAttribute('alt') || '';
-    to.alt = alt;
-    if (/^cid:/i.test(raw)) {
-      const cid = raw.slice(4).replace(/^<|>$/g,'');
-      const part = mail.images?.find(p => p.cid === cid);
-      if (part) {to.src = '/inline/' + encodeURIComponent(mail.id) + '/' + part.part; return true;}
-    }
-    if (raw.startsWith('/service/home/~/')) {
-      const local = new URL(raw,location.origin);
-      const part = mail.images?.find(p => p.part === local.searchParams.get('part'));
-      if (local.pathname === '/service/home/~/' && local.searchParams.get('id') === mail.id && part) {
+      if (isRasterData(raw)) {to.src = raw; return true;}
+      const url = imageUrl(raw);
+      if (url?.origin === mailOrigin && /^\/(?:service\/)?home\/~\/?$/.test(url.pathname) &&
+          url.searchParams.get('id') === mail.id) {
+        part ??= parts.find(p => p.part === url.searchParams.get('part'));
+      }
+      if (part) {
         to.src = '/inline/' + encodeURIComponent(mail.id) + '/' + part.part;
         return true;
       }
+      if (!url) continue;
+      const src = previewUrl(url);
+      if (regional && regionalAsset(url)) {to.src = src; return true;}
+      deferred ??= src;
     }
-    if (/^data:image\/(?:png|jpeg|gif|webp);base64,[A-Za-z0-9+/=\s]+$/i.test(raw)) {to.src = raw; return true;}
-    const url = webUrl(raw);
-    if (url?.protocol === 'https:') {
+    if (deferred) {
       to.referrerPolicy = 'no-referrer';
-      external.push([to,url.href]);
+      external.push([to,deferred]);
     }
-    // Hidden while blocked, unless the sender supplied useful replacement text.
-    to.hidden = !alt;
-    return Boolean(alt || url);
+    to.hidden = !to.alt;
+    return Boolean(to.alt || deferred);
   }
   function attributes(from,to) {
     for (const name of ['class','id','title','lang','dir','align','valign','bgcolor','color','face','size','width','height',
@@ -155,8 +178,7 @@ const messageReader = (() => {
   });
   root.addEventListener('auxclick',event => event.preventDefault());
   function clear() {root.replaceChildren();external = [];displayed = null;by('showImages').hidden = true;}
-  function show(mail,isRegional) {
-    regional = isRegional;
+  function show(mail) {
     clear();
     displayed = mail;
     const style = document.createElement('style'); style.textContent = baseline;
@@ -183,5 +205,5 @@ const messageReader = (() => {
     for (const [img,src] of external) {img.hidden = false;img.src = src;}
     external = [];by('showImages').hidden = true;
   }
-  return {show,clear,loadImages,cssText,regionalAsset};
+  return {show,clear,loadImages,cssText,imageReferences,imageUrl,isRasterData,previewUrl};
 })();

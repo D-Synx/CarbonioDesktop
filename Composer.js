@@ -42,24 +42,31 @@ const advancedComposer = (() => {
           if (/^(https?:\/\/|mailto:)/i.test(href)) el.setAttribute('href',href);
         }
         if (n.localName === 'img') {
-          const raw = n.getAttribute('data-mail-src') || n.getAttribute('pnsrc') || n.getAttribute('dfsrc') || n.getAttribute('src') || '';
-          if (/^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=\s]+$/i.test(raw)) {
-            el.setAttribute('src',raw);
-          } else {
-            if (!raw || !mailOrigin) continue;
-            let url;
-            try {url = new URL(raw,mailOrigin + '/');} catch {continue;}
-            if (url.protocol !== 'https:' || url.username || url.password || url.origin === location.origin) continue;
-            if (mode === 'outgoing') el.setAttribute('src',url.href);
-            else {
-              el.dataset.mailSrc = url.href;
-              if (mode === 'signature') {
-                const asset = regional && messageReader.regionalAsset(url);
-                const mailboxImage = url.origin === mailOrigin && /^\/(?:service\/)?home\//.test(url.pathname);
-                el.setAttribute('referrerpolicy','no-referrer');
-                el.setAttribute('src',asset || (mailboxImage ? '/signature-image?url=' + encodeURIComponent(url.href) : url.href));
-              } else if (!el.alt) el.alt = '[Image]';
+          let resolved = false;
+          let cid;
+          for (const raw of messageReader.imageReferences(n,true)) {
+            if (messageReader.isRasterData(raw)) {
+              el.setAttribute('src',raw);
+            } else {
+              if (/^cid:/i.test(raw)) {cid ??= raw; continue;}
+              const url = messageReader.imageUrl(raw);
+              if (!url) continue;
+              if (mode === 'outgoing') el.setAttribute('src',url.href);
+              else {
+                el.dataset.mailSrc = url.href;
+                if (mode === 'signature') {
+                  el.referrerPolicy = 'no-referrer';
+                  el.setAttribute('src',messageReader.previewUrl(url));
+                } else if (!el.alt) el.alt = '[Image]';
+              }
             }
+            resolved = true;
+            break;
+          }
+          if (!resolved) {
+            if (!cid) continue;
+            if (mode === 'outgoing') el.setAttribute('src',cid);
+            else {el.dataset.mailSrc = cid; el.alt ||= '[Image intégrée]';}
           }
         }
         to.append(el);

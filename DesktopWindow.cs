@@ -168,13 +168,13 @@ internal sealed partial class DesktopWindow : Form
                     if (part is not null)
                     {
                         using var deferral = args.GetDeferral();
-                        byte[]? bytes = null;
-                        try { bytes = await active.ReadInlineImage(mail.Id, part, token); }
+                        (byte[] Bytes, string Type)? image = null;
+                        try { image = await active.ReadInlineImage(mail.Id, part, token); }
                         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or ObjectDisposedException or IOException) { }
                         if (!IsDisposed && ReferenceEquals(browser, view))
-                            args.Response = bytes is not null && ReferenceEquals(active, session) && ReferenceEquals(mail, openMessage)
-                                ? environment.CreateWebResourceResponse(new MemoryStream(bytes, false), 200, "OK",
-                                    $"Content-Type: {part.Type}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff")
+                            args.Response = image is { } found && ReferenceEquals(active, session) && ReferenceEquals(mail, openMessage)
+                                ? environment.CreateWebResourceResponse(new MemoryStream(found.Bytes, false), 200, "OK",
+                                    $"Content-Type: {found.Type}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff")
                                 : environment.CreateWebResourceResponse(Stream.Null, 404, "Not Found", "");
                         return;
                     }
