@@ -27,6 +27,7 @@ const messageReader = (() => {
   `;
   let displayed = null;
   let external = [];
+  let externalAllowed = false;
   const regionalImages = new Map([
     ['/static/custom/mail_trait24v3.png','/theme/mail_trait24v3.png'],
     ['/static/custom/mail_logo24v3.jpg','/theme/mail_logo24v3.jpg'],
@@ -108,10 +109,26 @@ const messageReader = (() => {
     try {value = decodeURIComponent(value);} catch { /* Literal percent in an ID */ }
     return value.replace(/^<|>$/g,'').trim();
   }
+  // Try each sanitized source once, only advancing when the browser cannot decode or load it.
+  function tryImages(img, sources, select = () => {}, exhausted = () => {}) {
+    const choices = [...new Set(sources)];
+    let index = 0;
+    function next() {
+      if (index === choices.length) {
+        img.removeEventListener('error',next);
+        exhausted();
+        return;
+      }
+      const src = choices[index++];
+      select(src);
+      img.src = src;
+    }
+    img.addEventListener('error',next);
+    next();
+  }
   function imageSource(from,to,mail) {
     to.alt = from.getAttribute('alt') || '';
-    const parts = mail.images || [];
-    let deferred;
+    const parts = mail.images || [], local = [], remote = [];
     for (const raw of imageReferences(from)) {
       let part;
       if (/^cid:/i.test(raw)) {
@@ -120,27 +137,32 @@ const messageReader = (() => {
       } else {
         part = parts.find(p => p.location && p.location === raw);
       }
-      if (isRasterData(raw)) {to.src = raw; return true;}
+      if (isRasterData(raw)) {local.push(raw); continue;}
       const url = imageUrl(raw);
       if (url?.origin === mailOrigin && /^\/(?:service\/)?home\/~\/?$/.test(url.pathname) &&
           url.searchParams.get('id') === mail.id) {
         part ??= parts.find(p => p.part === url.searchParams.get('part'));
       }
       if (part) {
-        to.src = '/inline/' + encodeURIComponent(mail.id) + '/' + part.part;
-        return true;
+        local.push('/inline/' + encodeURIComponent(mail.id) + '/' + part.part);
+        continue;
       }
       if (!url) continue;
       const src = previewUrl(url);
-      if (regional && regionalAsset(url)) {to.src = src; return true;}
-      deferred ??= src;
+      if (regional && regionalAsset(url)) local.push(src);
+      else remote.push(src);
     }
-    if (deferred) {
+    function offerRemote() {
+      if (displayed !== mail || !remote.length) return;
       to.referrerPolicy = 'no-referrer';
-      external.push([to,deferred]);
+      if (externalAllowed) {to.hidden = false; tryImages(to,remote); return;}
+      to.hidden = !to.alt;
+      external.push([to,remote]);
+      by('showImages').hidden = false;
     }
-    to.hidden = !to.alt;
-    return Boolean(to.alt || deferred);
+    if (local.length) tryImages(to,local,undefined,offerRemote);
+    else offerRemote();
+    return Boolean(local.length || remote.length || to.alt);
   }
   function attributes(from,to) {
     for (const name of ['class','id','title','lang','dir','align','valign','bgcolor','color','face','size','width','height',
@@ -177,7 +199,7 @@ const messageReader = (() => {
     if (event.isTrusted && displayed) call('openLink',{url:link.href});
   });
   root.addEventListener('auxclick',event => event.preventDefault());
-  function clear() {root.replaceChildren();external = [];displayed = null;by('showImages').hidden = true;}
+  function clear() {root.replaceChildren();external = [];externalAllowed = false;displayed = null;by('showImages').hidden = true;}
   function show(mail) {
     clear();
     displayed = mail;
@@ -202,8 +224,9 @@ const messageReader = (() => {
     by('showImages').hidden = external.length === 0;
   }
   function loadImages() {
-    for (const [img,src] of external) {img.hidden = false;img.src = src;}
+    externalAllowed = true;
+    for (const [img,sources] of external) {img.hidden = false;tryImages(img,sources);}
     external = [];by('showImages').hidden = true;
   }
-  return {show,clear,loadImages,cssText,imageReferences,imageUrl,isRasterData,previewUrl};
+  return {show,clear,loadImages,cssText,tryImages,imageReferences,imageUrl,isRasterData,previewUrl};
 })();

@@ -42,31 +42,28 @@ const advancedComposer = (() => {
           if (/^(https?:\/\/|mailto:)/i.test(href)) el.setAttribute('href',href);
         }
         if (n.localName === 'img') {
-          let resolved = false;
+          const sources = new Map();
           let cid;
           for (const raw of messageReader.imageReferences(n,true)) {
-            if (messageReader.isRasterData(raw)) {
-              el.setAttribute('src',raw);
-            } else {
-              if (/^cid:/i.test(raw)) {cid ??= raw; continue;}
+            if (messageReader.isRasterData(raw)) sources.set(raw,raw);
+            else if (/^cid:/i.test(raw)) cid ??= raw;
+            else {
               const url = messageReader.imageUrl(raw);
-              if (!url) continue;
-              if (mode === 'outgoing') el.setAttribute('src',url.href);
-              else {
-                el.dataset.mailSrc = url.href;
-                if (mode === 'signature') {
-                  el.referrerPolicy = 'no-referrer';
-                  el.setAttribute('src',messageReader.previewUrl(url));
-                } else if (!el.alt) el.alt = '[Image]';
-              }
+              if (url) sources.set(messageReader.previewUrl(url),url.href);
             }
-            resolved = true;
-            break;
           }
-          if (!resolved) {
-            if (!cid) continue;
-            if (mode === 'outgoing') el.setAttribute('src',cid);
-            else {el.dataset.mailSrc = cid; el.alt ||= '[Image intégrée]';}
+          const original = sources.values().next().value || cid;
+          if (!original) continue;
+          if (mode === 'outgoing') el.setAttribute('src',original);
+          else if (mode === 'signature' && sources.size) {
+            el.referrerPolicy = 'no-referrer';
+            messageReader.tryImages(el,sources.keys(),src => {
+              el.dataset.mailSrc = sources.get(src);
+            });
+          } else {
+            el.dataset.mailSrc = original;
+            if (messageReader.isRasterData(original)) el.setAttribute('src',original);
+            else el.alt ||= '[Image]';
           }
         }
         to.append(el);
@@ -74,7 +71,7 @@ const advancedComposer = (() => {
       }
     }
     copy(source.content,target.content,0);
-    return target.innerHTML;
+    return mode === 'signature' ? target.content : target.innerHTML;
   }
   function plainHtml(value) {
     const box = document.createElement('div');
@@ -185,7 +182,7 @@ const advancedComposer = (() => {
   }
   function showSignature(item) {
     applied = item || null;
-    by('signaturePreview').innerHTML = safeMarkup(signatureHtml(applied),'signature');
+    by('signaturePreview').replaceChildren(safeMarkup(signatureHtml(applied),'signature'));
     by('signaturePreview').hidden = !applied;
   }
   function composeChoices() {
@@ -255,7 +252,7 @@ const advancedComposer = (() => {
       const signature = document.createElement('template');
       signature.innerHTML = '<div></div>';
       const block = signature.content.firstChild;block.dataset.carbonioSignature = applied.id;block.className = 'signature-div';
-      block.innerHTML = safeMarkup(signatureHtml(applied),'outgoing');
+      block.innerHTML = safeMarkup(by('signaturePreview').innerHTML,'outgoing');
       html += signature.innerHTML;body += '\n\n' + (applied.plain || by('signaturePreview').innerText);
     }
     if (body.length > 300000 || html.length > 600000) {notice('Ce message dépasse la taille maximale.',true);return;}
@@ -283,12 +280,12 @@ const advancedComposer = (() => {
     return signatureMode === 'plain' ? plainHtml(by('sigValue').value) : by('sigValue').value;
   }
   function previewSignature() {
-    by('sigPreview').innerHTML = signatureMode === 'visual' ? '' : safeMarkup(signatureSource(),'signature');
+    by('sigPreview').replaceChildren(signatureMode === 'visual' ? '' : safeMarkup(signatureSource(),'signature'));
   }
   function setSignatureMode(mode,html,plain) {
     signatureMode = mode;
     by('sigFormat').value = mode;
-    by('sigRich').innerHTML = mode === 'visual' ? safeMarkup(html,'signature') : '';
+    by('sigRich').replaceChildren(mode === 'visual' ? safeMarkup(html,'signature') : '');
     by('sigValue').value = mode === 'plain' ? plain : html;
     by('sigVisual').hidden = mode !== 'visual';
     by('sigSource').hidden = mode === 'visual';
