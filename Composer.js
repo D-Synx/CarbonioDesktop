@@ -42,24 +42,28 @@ const advancedComposer = (() => {
           if (/^(https?:\/\/|mailto:)/i.test(href)) el.setAttribute('href',href);
         }
         if (n.localName === 'img') {
-          const raw = n.getAttribute('data-mail-src') || n.getAttribute('pnsrc') || n.getAttribute('dfsrc') || n.getAttribute('src') || '';
-          if (/^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=\s]+$/i.test(raw)) {
-            el.setAttribute('src',raw);
-          } else {
-            if (!raw || !mailOrigin) continue;
-            let url;
-            try {url = new URL(raw,mailOrigin + '/');} catch {continue;}
-            if (url.protocol !== 'https:' || url.username || url.password || url.origin === location.origin) continue;
-            if (mode === 'outgoing') el.setAttribute('src',url.href);
+          const sources = new Map();
+          let cid;
+          for (const raw of messageReader.imageReferences(n,true)) {
+            if (messageReader.isRasterData(raw)) sources.set(raw,raw);
+            else if (/^cid:/i.test(raw)) cid ??= raw;
             else {
-              el.dataset.mailSrc = url.href;
-              if (mode === 'signature') {
-                const asset = regional && messageReader.regionalAsset(url);
-                const mailboxImage = url.origin === mailOrigin && /^\/(?:service\/)?home\//.test(url.pathname);
-                el.setAttribute('referrerpolicy','no-referrer');
-                el.setAttribute('src',asset || (mailboxImage ? '/signature-image?url=' + encodeURIComponent(url.href) : url.href));
-              } else if (!el.alt) el.alt = '[Image]';
+              const url = messageReader.imageUrl(raw);
+              if (url) sources.set(messageReader.previewUrl(url),url.href);
             }
+          }
+          const original = sources.values().next().value || cid;
+          if (!original) continue;
+          if (mode === 'outgoing') el.setAttribute('src',original);
+          else if (mode === 'signature' && sources.size) {
+            el.referrerPolicy = 'no-referrer';
+            messageReader.tryImages(el,sources.keys(),src => {
+              el.dataset.mailSrc = sources.get(src);
+            });
+          } else {
+            el.dataset.mailSrc = original;
+            if (messageReader.isRasterData(original)) el.setAttribute('src',original);
+            else el.alt ||= '[Image]';
           }
         }
         to.append(el);
@@ -67,7 +71,7 @@ const advancedComposer = (() => {
       }
     }
     copy(source.content,target.content,0);
-    return target.innerHTML;
+    return mode === 'signature' ? target.content : target.innerHTML;
   }
   function plainHtml(value) {
     const box = document.createElement('div');
@@ -178,7 +182,7 @@ const advancedComposer = (() => {
   }
   function showSignature(item) {
     applied = item || null;
-    by('signaturePreview').innerHTML = safeMarkup(signatureHtml(applied),'signature');
+    by('signaturePreview').replaceChildren(safeMarkup(signatureHtml(applied),'signature'));
     by('signaturePreview').hidden = !applied;
   }
   function composeChoices() {
@@ -192,7 +196,7 @@ const advancedComposer = (() => {
     const version = ++sigVersion;
     const data = await rpc('signatures');
     if (sigVersion !== version) return false;
-    signatures = data.signatures; defaults = data;composeChoices();return true;
+    signatures = data.signatures; messageReader.setSignatures(signatures); defaults = data;composeChoices();return true;
   }
   function renderFiles() {
     const list = by('attachmentList');list.replaceChildren();
@@ -248,11 +252,33 @@ const advancedComposer = (() => {
       const signature = document.createElement('template');
       signature.innerHTML = '<div></div>';
       const block = signature.content.firstChild;block.dataset.carbonioSignature = applied.id;block.className = 'signature-div';
-      block.innerHTML = safeMarkup(signatureHtml(applied),'outgoing');
+      block.innerHTML = safeMarkup(by('signaturePreview').innerHTML,'outgoing');
       html += signature.innerHTML;body += '\n\n' + (applied.plain || by('signaturePreview').innerText);
     }
+    const inlineImages = [];
+    if (!save) {
+      const template = document.createElement('template');
+      template.innerHTML = html;
+      const ids = new Map();
+      for (const img of template.content.querySelectorAll('img[src]')) {
+        const source = img.getAttribute('src');
+        if (/^cid:/i.test(source)) {
+          notice('Cette image intégrée a perdu son fichier. Remplace-la dans la signature ou le message avant l’envoi.',true);
+          return;
+        }
+        const url = messageReader.imageUrl(source);
+        if (!messageReader.isRasterData(source) && !(url && messageReader.previewUrl(url).startsWith('/'))) continue;
+        if (!ids.has(source)) {
+          const cid = 'image-' + (ids.size + 1) + '.' + draft.requestId + '@carbonio-desktop';
+          ids.set(source,cid);
+          inlineImages.push({cid,source});
+        }
+        img.setAttribute('src','cid:' + ids.get(source));
+      }
+      html = template.innerHTML;
+    }
     if (body.length > 300000 || html.length > 600000) {notice('Ce message dépasse la taille maximale.',true);return;}
-    call(save ? 'saveDraft' : 'send',{...draft,body,html,subject:by('draftSubject').value,to:by('to').value,
+    call(save ? 'saveDraft' : 'send',{...draft,body,html,inlineImages,subject:by('draftSubject').value,to:by('to').value,
       cc:by('cc').value,bcc:by('bcc').value,keys:files.filter(f=>f.key).map(f=>f.key),parts:files.filter(f=>f.part).map(f=>f.part)});
   }
   by('editor').onsubmit = e => {e.preventDefault();submit(false);};
@@ -276,12 +302,12 @@ const advancedComposer = (() => {
     return signatureMode === 'plain' ? plainHtml(by('sigValue').value) : by('sigValue').value;
   }
   function previewSignature() {
-    by('sigPreview').innerHTML = signatureMode === 'visual' ? '' : safeMarkup(signatureSource(),'signature');
+    by('sigPreview').replaceChildren(signatureMode === 'visual' ? '' : safeMarkup(signatureSource(),'signature'));
   }
   function setSignatureMode(mode,html,plain) {
     signatureMode = mode;
     by('sigFormat').value = mode;
-    by('sigRich').innerHTML = mode === 'visual' ? safeMarkup(html,'signature') : '';
+    by('sigRich').replaceChildren(mode === 'visual' ? safeMarkup(html,'signature') : '');
     by('sigValue').value = mode === 'plain' ? plain : html;
     by('sigVisual').hidden = mode !== 'visual';
     by('sigSource').hidden = mode === 'visual';
@@ -391,10 +417,10 @@ const advancedComposer = (() => {
     status('Signatures par défaut enregistrées.');
   });
   function reset() {
-    sigVersion++;signatures=[];defaults={};if (dialog.open) dialog.close();dirty=false;
+    sigVersion++;signatures=[];messageReader.setSignatures([]);defaults={};if (dialog.open) dialog.close();dirty=false;
     for (const r of pending.values()) r.reject(new Error('Session fermée.'));
     pending.clear();
     fillSettings('');by('groups').replaceChildren();
   }
-  return {start,close,reset};
+  return {start,close,reset,fetchSignatures};
 })();

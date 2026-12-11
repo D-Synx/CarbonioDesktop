@@ -1,4 +1,4 @@
-# Carbonio Desktop 0.4.4
+# Carbonio Desktop 0.4.9
 
 Client Windows x64 pour la messagerie Carbonio avec une interface web embarquée. La connexion passe par le service mobile Carbonio. L’interface de messagerie intégrée utilise une présentation inspirée de Carbonio, avec des dossiers, une liste de messages et un volet de lecture.
 
@@ -16,11 +16,11 @@ Références : [shell déployé](https://github.com/zextras/carbonio-shell-ui/tr
 
 La version 0.3.5 embarque les 28 fichiers Roboto WOFF2 de la capture. Les quatre graisses couvrent sept sous-ensembles de caractères. WebView2 choisit les fichiers par plage Unicode. La barre de rédaction utilise la feuille Oxide correspondant à TinyMCE 6.8.6 et les pictogrammes des quatre commandes disponibles.
 
-La fenêtre adopte le favicon régional après association au serveur de la Région. Lorsqu’un message de cette instance référence le logo clair, `mail_logo24v3.jpg` ou `mail_trait24v3.png` dans le répertoire régional `/static/custom/`, le lecteur utilise les octets embarqués. L’auteur du message garde la maîtrise de sa signature. Les autres images HTTPS distantes restent soumises au bouton de chargement.
+La fenêtre adopte le favicon régional après association au serveur de la Région. Lorsqu’un message de cette instance référence le logo clair, `mail_logo24v3.jpg` ou `mail_trait24v3.png` dans le répertoire régional `/static/custom/`, le lecteur utilise les octets embarqués. L’auteur du message garde la maîtrise de sa signature. Le lecteur charge aussi les adresses exactes des images enregistrées dans les signatures du compte. Les autres images HTTPS distantes restent soumises au bouton de chargement.
 
 ## Utilisation
 
-1. Lance `CarbonioDesktop-0.4.4.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
+1. Lance `CarbonioDesktop-0.4.9.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
 2. Choisis **Connexion par QR**, colle le texte du QR ou sélectionne une image PNG, JPEG ou BMP. Vérifie le serveur et le compte affichés, puis confirme. Si le serveur l’exige, saisis aussi le code de validation en deux étapes.
 3. Depuis la messagerie, ouvre tes dossiers et messages, recherche, rédige ou réponds. Tu peux aussi marquer un message comme lu ou non lu, le déplacer ou le mettre à la corbeille.
 
@@ -36,7 +36,7 @@ Windows protège les cookies de la session sur le poste, pour ton compte Windows
 
 Les sept extraits supplémentaires montrent le volet de lecture avec l’expéditeur, la date et les destinataires, ainsi que l’éditeur du webmail. Le client demande maintenant le corps HTML à Carbonio et utilise la version texte lorsqu’elle est nécessaire. Le thème du message est isolé de celui de la fenêtre. La lecture prend en charge les cellules fusionnées, les marges, les couleurs, les titres, les citations, les liens HTTP(S) et les styles de classes courants. Les liens web s’ouvrent dans le navigateur Windows.
 
-Les images PNG, JPEG, GIF et WebP intégrées sont prises en charge. Pour les images référencées par identifiant de contenu (CID), le serveur doit autoriser la lecture de la partie MIME avec la session existante. Le bouton **Afficher les images externes de ce message** charge les images HTTPS distantes pour cette lecture. Les scripts et les feuilles de style distantes des messages sont écartés. Les très grandes images, certains styles Outlook et les ressources distantes indisponibles peuvent donner un rendu différent du webmail.
+Les images PNG, JPEG, GIF, WebP, BMP et AVIF intégrées sont prises en charge. Pour les images référencées par identifiant de contenu (CID), le serveur doit autoriser la lecture de la partie MIME avec la session existante. Le lecteur associe également les images au numéro de partie ou au champ MIME Content-Location. Les téléchargements d’images du compte acceptent jusqu’à 12 Mio par image et vérifient le format reçu. Le bouton **Afficher les images externes de ce message** charge les images HTTPS distantes pour cette lecture. Les scripts et les feuilles de style distantes des messages sont écartés. Les très grandes images, certains styles Outlook et les ressources distantes indisponibles peuvent donner un rendu différent du webmail.
 
 ## Destinataires, rédaction et signatures
 
@@ -46,7 +46,7 @@ Dans **Nouveau message**, saisis au moins deux caractères dans **À**, **Cc** o
 
 La rédaction propose titres, citation, listes, alignement, couleur, liens, gras, italique et soulignement. **Joindre un fichier** accepte une sélection multiple. Les fichiers sont transférés avec la session du compte lors de l’enregistrement ou de l’envoi. **Enregistrer le brouillon** conserve le message sur le serveur et ferme la rédaction. Pour le reprendre, ouvre le message dans **Brouillons** puis choisis **Reprendre le brouillon**. Les brouillons tronqués, programmés ou contenant des parties intégrées non prises en charge s’ouvrent en lecture. **Répondre à tous** reprend l’expéditeur et les destinataires visibles.
 
-Dans **Options → Signatures**, sélectionne une signature existante ou **Créer une signature…**. Le contenu peut être saisi en texte, avec la barre de mise en forme ou en HTML, puis enregistré sur le compte. Les sélecteurs **Nouveaux messages** et **Réponses** définissent deux choix indépendants pour l’adresse principale. Dans un message, le sélecteur **Signature** remplace ou retire la signature. Les aperçus de rédaction et de réglage affichent les images de signature. Les logos régionaux connus utilisent les ressources embarquées. Les images du porte-documents Carbonio utilisent la session du compte et les images HTTPS externes se chargent depuis leur adresse. L’envoi conserve l’adresse de la signature.
+Dans **Options → Signatures**, sélectionne une signature existante ou **Créer une signature…**. Le contenu peut être saisi en texte, avec la barre de mise en forme ou en HTML, puis enregistré sur le compte. Les sélecteurs **Nouveaux messages** et **Réponses** définissent deux choix indépendants pour l’adresse principale. Dans un message, le sélecteur **Signature** remplace ou retire la signature. Les aperçus de rédaction et de réglage affichent les images de signature. Les logos régionaux connus utilisent les ressources embarquées. Les images du porte-documents Carbonio utilisent la session du compte et les images HTTPS externes se chargent depuis leur adresse. À l’envoi, le client joint les logos régionaux, les images du porte-documents et les images encodées dans le HTML. La signature les référence par leur identifiant de contenu (CID). Les images hébergées sur un site externe conservent leur adresse HTTPS.
 
 Si l’interface ne peut pas démarrer, le programme affiche une erreur de chargement dans sa fenêtre. **Réessayer** relance le composant web embarqué.
 

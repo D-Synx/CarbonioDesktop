@@ -71,10 +71,15 @@ internal sealed partial class MobileSession
     public async Task<string> Upload(string path, CancellationToken token)
     {
         using var file = File.OpenRead(path);
+        return await UploadContent(file, Path.GetFileName(path), "application/octet-stream", token);
+    }
+
+    private async Task<string> UploadContent(Stream file, string name, string mediaType, CancellationToken token)
+    {
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(server,"/service/upload?fmt=extended,raw&lbfums"));
         request.Content = new StreamContent(file);
-        request.Content.Headers.ContentType = new("application/octet-stream");
-        string encoded = string.Concat(Path.GetFileName(path).Select(c => c > 127 || c == '"' || char.IsControl(c)
+        request.Content.Headers.ContentType = new(mediaType);
+        string encoded = string.Concat(name.Select(c => c > 127 || c == '"' || char.IsControl(c)
             ? $"&#{(int)c:D4};" : c.ToString()));
         request.Content.Headers.ContentDisposition = new("attachment") { FileName = "\"" + encoded + "\"" };
         request.Headers.Add("X-Requested-With","XMLHttpRequest");
@@ -91,13 +96,66 @@ internal sealed partial class MobileSession
         throw new InvalidOperationException("Carbonio n’a pas confirmé le dépôt de la pièce jointe.");
     }
 
-    public async Task SubmitMail(bool save, List<Recipient> recipients, string subject, string body, string html,
-        string requestId, string? replyTo, string? draftId, string[] uploads, string[] parts, CancellationToken token)
+    private async Task<(byte[] Bytes, string Type)> OutgoingImage(string source, CancellationToken token)
     {
+        if (source.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+        {
+            int comma = source.IndexOf(',');
+            if (comma is > 10 and < 64 && source[..comma].EndsWith(";base64", StringComparison.OrdinalIgnoreCase))
+            {
+                byte[] bytes = Convert.FromBase64String(source[(comma + 1)..]);
+                if (RasterType(bytes) is { } type) return (bytes, type);
+            }
+        }
+        else if (Uri.TryCreate(source, UriKind.Absolute, out var url))
+        {
+            if (server.IdnHost == "carbonio.cr-reunion.fr" && url.GetLeftPart(UriPartial.Authority) == "https://carbonio.cr-reunion.fr")
+            {
+                string? resource = url.AbsolutePath switch {
+                    "/static/custom/mail_trait24v3.png" => "CarbonioDesktop.Theme.mail_trait24v3.png",
+                    "/static/custom/mail_logo24v3.jpg" => "CarbonioDesktop.Theme.mail_logo24v3.jpg",
+                    "/static/custom/logo_clair_2.png" => "CarbonioDesktop.RegionLogo.png",
+                    _ => null
+                };
+                if (resource != null && typeof(MobileSession).Assembly.GetManifestResourceStream(resource) is { } asset)
+                {
+                    using (asset)
+                    using (var buffer = new MemoryStream())
+                    {
+                        asset.CopyTo(buffer);
+                        var bytes = buffer.ToArray();
+                        if (RasterType(bytes) is { } type) return (bytes, type);
+                    }
+                }
+            }
+            if (await ReadMailboxImage(url, token) is { } image) return image;
+        }
+        throw new InvalidOperationException("Impossible de joindre une image intégrée. Vérifie le logo dans la signature puis réessaie.");
+    }
+
+    public async Task SubmitMail(bool save, List<Recipient> recipients, string subject, string body, string html,
+        string requestId, string? replyTo, string? draftId, string[] uploads, string[] parts, List<OutgoingImageRef> images, CancellationToken token)
+    {
+        object htmlPart = new { ct = "text/html", content = new { _content = html } };
+        if (!save && images.Count > 0)
+        {
+            var related = new List<object> { htmlPart };
+            long totalBytes = 0;
+            foreach (var image in images)
+            {
+                var (bytes, type) = await OutgoingImage(image.Source, token);
+                totalBytes += bytes.Length;
+                if (totalBytes > 24 * 1024 * 1024) throw new FormatException("Les images intégrées dépassent 24 Mio.");
+                using var stream = new MemoryStream(bytes, false);
+                string aid = await UploadContent(stream, $"image-{related.Count}.{type[6..]}", type, token);
+                related.Add(new { ct = type, ci = $"<{image.Cid}>", attach = new { aid } });
+            }
+            htmlPart = new { ct = "multipart/related", mp = related };
+        }
         var message = new Dictionary<string, object> {
             ["e"] = recipients.Select(r => new { a = r.Address, t = r.Kind }).ToArray(),
-            ["su"] = new { _content = subject }, ["mp"] = new[] { new { ct = "multipart/alternative", mp = new[] {
-                new { ct = "text/plain", content = new { _content = body } }, new { ct = "text/html", content = new { _content = html } }
+            ["su"] = new { _content = subject }, ["mp"] = new[] { new { ct = "multipart/alternative", mp = new object[] {
+                new { ct = "text/plain", content = new { _content = body } }, htmlPart
             } } }
         };
         if (draftId != null) message[save ? "id" : "did"] = draftId;
@@ -114,3 +172,5 @@ internal sealed partial class MobileSession
 }
 
 internal sealed record AddressMatch(string Email, string Name, bool Group);
+
+internal sealed record OutgoingImageRef(string Cid, string Source);
