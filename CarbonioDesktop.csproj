@@ -7,7 +7,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.4.7</Version>
+    <Version>0.4.8</Version>
     <Product>Carbonio Desktop</Product>
     <AssemblyName>CarbonioDesktop</AssemblyName>
     <ApplicationIcon>CarbonioDesktop.ico</ApplicationIcon>

@@ -26,7 +26,8 @@ const messageReader = (() => {
     .letter :where(table) {font-size:inherit}
   `;
   let displayed = null;
-  let external = [];
+  const external = new Map();
+  const signatureUrls = new Set();
   let externalAllowed = false;
   const regionalImages = new Map([
     ['/static/custom/mail_trait24v3.png','/theme/mail_trait24v3.png'],
@@ -126,7 +127,7 @@ const messageReader = (() => {
   function previewUrl(url) {
     const asset = regional && regionalAsset(url);
     if (asset) return asset;
-    if (url.origin === mailOrigin && /^\/(?:service\/)?home\//.test(url.pathname))
+    if (url.origin === mailOrigin && /^(?:\/(?:service\/)?home\/|\/static\/custom\/|\/service\/preview\/image\/)/.test(url.pathname))
       return '/signature-image?url=' + encodeURIComponent(url.href);
     return url.href;
   }
@@ -151,6 +152,49 @@ const messageReader = (() => {
     }
     img.addEventListener('error',next);
     next();
+  }
+  function setSignatures(items) {
+    signatureUrls.clear();
+    for (const item of items) {
+      const template = document.createElement('template');
+      template.innerHTML = item.html || '';
+      for (const img of template.content.querySelectorAll('img')) {
+        for (const raw of imageReferences(img)) {
+          const url = imageUrl(raw);
+          if (url) signatureUrls.add(previewUrl(url));
+        }
+      }
+    }
+    for (const [img,entry] of [...external]) offerSources(img,entry.sources,entry.mail);
+  }
+  function failedImage(img,sources,mail) {
+    if (displayed !== mail) return;
+    img.hidden = false;
+    const host = sources.map(src => {
+      try { return new URL(src).hostname; } catch { return ''; }
+    }).find(Boolean);
+    const reason = host ? 'Image inaccessible sur ' + host :
+      sources.some(src => src.startsWith('/signature-image?')) ? 'Image inaccessible sur le serveur Carbonio' :
+      'Image intégrée inaccessible';
+    img.alt = img.alt ? img.alt + ' · ' + reason : reason;
+    by('imageFailure').textContent = reason + '.';
+    by('imageFailure').hidden = false;
+  }
+  function offerSources(img,sources,mail) {
+    if (displayed !== mail) return;
+    external.delete(img);
+    const allowed = sources.filter(src => externalAllowed || signatureUrls.has(src));
+    const remaining = sources.filter(src => !allowed.includes(src));
+    if (allowed.length) {
+      img.hidden = false;
+      img.referrerPolicy = 'no-referrer';
+      tryImages(img,allowed,undefined,() => remaining.length
+        ? offerSources(img,remaining,mail) : failedImage(img,allowed,mail));
+    } else if (remaining.length) {
+      img.hidden = !img.alt;
+      external.set(img,{sources:remaining,mail});
+    }
+    by('showImages').hidden = external.size === 0;
   }
   function imageSource(from,to,mail) {
     to.alt = from.getAttribute('alt') || '';
@@ -179,16 +223,17 @@ const messageReader = (() => {
       if (regional && regionalAsset(url)) local.push(src);
       else remote.push(src);
     }
-    function offerRemote() {
-      if (displayed !== mail || !remote.length) return;
-      to.referrerPolicy = 'no-referrer';
-      if (externalAllowed) {to.hidden = false; tryImages(to,remote); return;}
-      to.hidden = !to.alt;
-      external.push([to,remote]);
-      by('showImages').hidden = false;
-    }
-    if (local.length) tryImages(to,local,undefined,offerRemote);
-    else offerRemote();
+    if (local.length) {
+      if (remote.length) {
+        to.addEventListener('load',() => {
+          if (local.includes(to.getAttribute('src')) && to.naturalWidth === 1 && to.naturalHeight === 1)
+            offerSources(to,remote,mail);
+        },{once:true});
+      }
+      tryImages(to,local,undefined,() => remote.length
+        ? offerSources(to,remote,mail) : failedImage(to,local,mail));
+    } else if (remote.length) offerSources(to,remote,mail);
+    else if (imageReferences(from).length) failedImage(to,[],mail);
     return Boolean(local.length || remote.length || to.alt);
   }
   function attributes(from,to) {
@@ -226,7 +271,7 @@ const messageReader = (() => {
     if (event.isTrusted && displayed) call('openLink',{url:link.href});
   });
   root.addEventListener('auxclick',event => event.preventDefault());
-  function clear() {root.replaceChildren();external = [];externalAllowed = false;displayed = null;by('showImages').hidden = true;}
+  function clear() {root.replaceChildren();external.clear();externalAllowed = false;displayed = null;by('showImages').hidden = by('imageFailure').hidden = true;}
   function show(mail) {
     clear();
     displayed = mail;
@@ -256,12 +301,11 @@ const messageReader = (() => {
       letter.append(document.createElement('br'),img);
     }
     viewport.append(letter);root.append(style,viewport);
-    by('showImages').hidden = external.length === 0;
+    by('showImages').hidden = external.size === 0;
   }
   function loadImages() {
     externalAllowed = true;
-    for (const [img,sources] of external) {img.hidden = false;tryImages(img,sources);}
-    external = [];by('showImages').hidden = true;
+    for (const [img,entry] of [...external]) offerSources(img,entry.sources,entry.mail);
   }
-  return {show,clear,loadImages,cssText,tryImages,imageReferences,imageUrl,isRasterData,previewUrl};
+  return {show,clear,setSignatures,loadImages,cssText,tryImages,imageReferences,imageUrl,isRasterData,previewUrl};
 })();

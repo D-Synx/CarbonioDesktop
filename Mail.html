@@ -70,6 +70,7 @@
           </div></details>
         </div>
         <button id="showImages" type="button" class="image-action" hidden>Afficher les images externes de ce message</button>
+        <p id="imageFailure" class="partial-message" role="status" hidden></p>
         <div id="body" class="body"></div>
         <p id="partialMessage" class="partial-message" hidden>Le serveur a transmis une partie de ce message.</p>
       </article>
@@ -484,6 +485,7 @@
         regional = data.host === 'carbonio.cr-reunion.fr';
         by('account').textContent = data.account; notice(data.note);
         by('app').hidden = false; by('signin').hidden = true; renderFolders(); clearReading();
+        advancedComposer.fetchSignatures().catch(() => {});
         after = () => call('folders');
         break;
       case 'folders':

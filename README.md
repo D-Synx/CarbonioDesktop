@@ -1,4 +1,4 @@
-# Carbonio Desktop 0.4.7
+# Carbonio Desktop 0.4.8
 
 Client Windows x64 pour la messagerie Carbonio avec une interface web embarquée. La connexion passe par le service mobile Carbonio. L’interface de messagerie intégrée utilise une présentation inspirée de Carbonio, avec des dossiers, une liste de messages et un volet de lecture.
 
@@ -16,11 +16,11 @@ Références : [shell déployé](https://github.com/zextras/carbonio-shell-ui/tr
 
 La version 0.3.5 embarque les 28 fichiers Roboto WOFF2 de la capture. Les quatre graisses couvrent sept sous-ensembles de caractères. WebView2 choisit les fichiers par plage Unicode. La barre de rédaction utilise la feuille Oxide correspondant à TinyMCE 6.8.6 et les pictogrammes des quatre commandes disponibles.
 
-La fenêtre adopte le favicon régional après association au serveur de la Région. Lorsqu’un message de cette instance référence le logo clair, `mail_logo24v3.jpg` ou `mail_trait24v3.png` dans le répertoire régional `/static/custom/`, le lecteur utilise les octets embarqués. L’auteur du message garde la maîtrise de sa signature. Les autres images HTTPS distantes restent soumises au bouton de chargement.
+La fenêtre adopte le favicon régional après association au serveur de la Région. Lorsqu’un message de cette instance référence le logo clair, `mail_logo24v3.jpg` ou `mail_trait24v3.png` dans le répertoire régional `/static/custom/`, le lecteur utilise les octets embarqués. L’auteur du message garde la maîtrise de sa signature. Le lecteur charge aussi les adresses exactes des images enregistrées dans les signatures du compte. Les autres images HTTPS distantes restent soumises au bouton de chargement.
 
 ## Utilisation
 
-1. Lance `CarbonioDesktop-0.4.7.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
+1. Lance `CarbonioDesktop-0.4.8.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
 2. Choisis **Connexion par QR**, colle le texte du QR ou sélectionne une image PNG, JPEG ou BMP. Vérifie le serveur et le compte affichés, puis confirme. Si le serveur l’exige, saisis aussi le code de validation en deux étapes.
 3. Depuis la messagerie, ouvre tes dossiers et messages, recherche, rédige ou réponds. Tu peux aussi marquer un message comme lu ou non lu, le déplacer ou le mettre à la corbeille.
 

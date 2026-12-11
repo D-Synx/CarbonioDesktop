@@ -196,7 +196,7 @@ const advancedComposer = (() => {
     const version = ++sigVersion;
     const data = await rpc('signatures');
     if (sigVersion !== version) return false;
-    signatures = data.signatures; defaults = data;composeChoices();return true;
+    signatures = data.signatures; messageReader.setSignatures(signatures); defaults = data;composeChoices();return true;
   }
   function renderFiles() {
     const list = by('attachmentList');list.replaceChildren();
@@ -417,10 +417,10 @@ const advancedComposer = (() => {
     status('Signatures par défaut enregistrées.');
   });
   function reset() {
-    sigVersion++;signatures=[];defaults={};if (dialog.open) dialog.close();dirty=false;
+    sigVersion++;signatures=[];messageReader.setSignatures([]);defaults={};if (dialog.open) dialog.close();dirty=false;
     for (const r of pending.values()) r.reject(new Error('Session fermée.'));
     pending.clear();
     fillSettings('');by('groups').replaceChildren();
   }
-  return {start,close,reset};
+  return {start,close,reset,fetchSignatures};
 })();

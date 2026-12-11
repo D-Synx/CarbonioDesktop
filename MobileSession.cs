@@ -7,7 +7,7 @@ namespace CarbonioDesktop;
 
 internal sealed partial class MobileSession : IDisposable
 {
-    private const string ClientName = "CarbonioDesktop/0.4.7 (Windows)";
+    private const string ClientName = "CarbonioDesktop/0.4.8 (Windows)";
     private readonly Uri server;
     public string ServerHost => server.IsDefaultPort ? server.IdnHost : server.Authority;
     private readonly HttpClient http;
@@ -329,7 +329,8 @@ internal sealed partial class MobileSession : IDisposable
 
     private bool IsMailboxImageUrl(Uri url) => url.Scheme == Uri.UriSchemeHttps && url.UserInfo.Length == 0 &&
         url.IdnHost == server.IdnHost && url.Port == server.Port &&
-        (url.AbsolutePath.StartsWith("/service/home/", StringComparison.Ordinal) || url.AbsolutePath.StartsWith("/home/", StringComparison.Ordinal));
+        (url.AbsolutePath.StartsWith("/service/home/", StringComparison.Ordinal) || url.AbsolutePath.StartsWith("/home/", StringComparison.Ordinal) ||
+         url.AbsolutePath.StartsWith("/static/custom/", StringComparison.Ordinal) || url.AbsolutePath.StartsWith("/service/preview/image/", StringComparison.Ordinal));
 
     private async Task<(byte[] Bytes, string Type)?> ReadMailboxImage(Uri? url, CancellationToken token)
     {
