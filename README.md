@@ -1,4 +1,4 @@
-# Carbonio Desktop 0.4.6
+# Carbonio Desktop 0.4.7
 
 Client Windows x64 pour la messagerie Carbonio avec une interface web embarquée. La connexion passe par le service mobile Carbonio. L’interface de messagerie intégrée utilise une présentation inspirée de Carbonio, avec des dossiers, une liste de messages et un volet de lecture.
 
@@ -20,7 +20,7 @@ La fenêtre adopte le favicon régional après association au serveur de la Rég
 
 ## Utilisation
 
-1. Lance `CarbonioDesktop-0.4.6.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
+1. Lance `CarbonioDesktop-0.4.7.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
 2. Choisis **Connexion par QR**, colle le texte du QR ou sélectionne une image PNG, JPEG ou BMP. Vérifie le serveur et le compte affichés, puis confirme. Si le serveur l’exige, saisis aussi le code de validation en deux étapes.
 3. Depuis la messagerie, ouvre tes dossiers et messages, recherche, rédige ou réponds. Tu peux aussi marquer un message comme lu ou non lu, le déplacer ou le mettre à la corbeille.
 
@@ -46,7 +46,7 @@ Dans **Nouveau message**, saisis au moins deux caractères dans **À**, **Cc** o
 
 La rédaction propose titres, citation, listes, alignement, couleur, liens, gras, italique et soulignement. **Joindre un fichier** accepte une sélection multiple. Les fichiers sont transférés avec la session du compte lors de l’enregistrement ou de l’envoi. **Enregistrer le brouillon** conserve le message sur le serveur et ferme la rédaction. Pour le reprendre, ouvre le message dans **Brouillons** puis choisis **Reprendre le brouillon**. Les brouillons tronqués, programmés ou contenant des parties intégrées non prises en charge s’ouvrent en lecture. **Répondre à tous** reprend l’expéditeur et les destinataires visibles.
 
-Dans **Options → Signatures**, sélectionne une signature existante ou **Créer une signature…**. Le contenu peut être saisi en texte, avec la barre de mise en forme ou en HTML, puis enregistré sur le compte. Les sélecteurs **Nouveaux messages** et **Réponses** définissent deux choix indépendants pour l’adresse principale. Dans un message, le sélecteur **Signature** remplace ou retire la signature. Les aperçus de rédaction et de réglage affichent les images de signature. Les logos régionaux connus utilisent les ressources embarquées. Les images du porte-documents Carbonio utilisent la session du compte et les images HTTPS externes se chargent depuis leur adresse. L’envoi conserve l’adresse de la signature.
+Dans **Options → Signatures**, sélectionne une signature existante ou **Créer une signature…**. Le contenu peut être saisi en texte, avec la barre de mise en forme ou en HTML, puis enregistré sur le compte. Les sélecteurs **Nouveaux messages** et **Réponses** définissent deux choix indépendants pour l’adresse principale. Dans un message, le sélecteur **Signature** remplace ou retire la signature. Les aperçus de rédaction et de réglage affichent les images de signature. Les logos régionaux connus utilisent les ressources embarquées. Les images du porte-documents Carbonio utilisent la session du compte et les images HTTPS externes se chargent depuis leur adresse. À l’envoi, le client joint les logos régionaux, les images du porte-documents et les images encodées dans le HTML. La signature les référence par leur identifiant de contenu (CID). Les images hébergées sur un site externe conservent leur adresse HTTPS.
 
 Si l’interface ne peut pas démarrer, le programme affiche une erreur de chargement dans sa fenêtre. **Réessayer** relance le composant web embarqué.
 

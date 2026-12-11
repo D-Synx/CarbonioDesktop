@@ -7,7 +7,7 @@ namespace CarbonioDesktop;
 
 internal sealed partial class MobileSession : IDisposable
 {
-    private const string ClientName = "CarbonioDesktop/0.4.6 (Windows)";
+    private const string ClientName = "CarbonioDesktop/0.4.7 (Windows)";
     private readonly Uri server;
     public string ServerHost => server.IsDefaultPort ? server.IdnHost : server.Authority;
     private readonly HttpClient http;
@@ -259,7 +259,10 @@ internal sealed partial class MobileSession : IDisposable
                 !System.Text.RegularExpressions.Regex.IsMatch(number, @"^[0-9]+(?:\.[0-9]+)*$"))
                 continue;
             images.Add(new InlineImage(cid is { Length: <= 512 } ? cid : null, number,
-                location is { Length: <= 8192 } ? location : null));
+                location is { Length: <= 8192 } ? location : null,
+                string.IsNullOrEmpty(cid) && media.StartsWith("image/", StringComparison.Ordinal) &&
+                Text(part, "cd") == "inline" && part.TryGetProperty("body", out var bodyFlag) &&
+                bodyFlag.ToString() is ("1" or "True" or "true")));
         }
         var html = Content("text/html");
         bool partial = parts.Any(p => MediaType(p) == (html is null ? "text/plain" : "text/html") &&
@@ -489,7 +492,7 @@ internal sealed record MailDetail(string Id, string Subject, string Sender, stri
     string Content, string? Html, DateTimeOffset? Date, bool Unread, Recipient[] Recipients, List<InlineImage> Images, bool Truncated, List<DraftPart> Attachments, bool EditableDraft, string? OriginalId, string DraftSubject);
 internal sealed record DraftPart(string Part, string Name);
 internal sealed record Recipient(string Kind, string Name, string Address);
-internal sealed record InlineImage(string? Cid, string Part, string? Location);
+internal sealed record InlineImage(string? Cid, string Part, string? Location, bool Standalone);
 internal sealed class MailServerException(HttpStatusCode status, string message) : InvalidOperationException(message)
 {
     public HttpStatusCode Status { get; } = status;

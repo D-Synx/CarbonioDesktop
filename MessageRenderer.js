@@ -84,9 +84,35 @@ const messageReader = (() => {
       ? regionalImages.get(url.pathname) : undefined;
   }
   function imageReferences(node, editing = false) {
-    const keys = ['pnsrc','dfsrc','data-src','data-mce-src','src'];
+    const keys = ['pnsrc','data-pnsrc','dfsrc','data-src','data-mce-src'];
     if (editing) keys.unshift('data-mail-src');
-    return [...new Set(keys.map(key => node.getAttribute(key)?.trim()).filter(Boolean))];
+    const refs = keys.map(key => node.getAttribute(key)?.trim()).filter(Boolean);
+    const variants = node.parentElement?.localName === 'picture'
+      ? [...node.parentElement.children].filter(child => child.localName === 'source' &&
+          (!child.media || window.matchMedia(child.media).matches)) : [];
+    for (const element of [...variants,node]) {
+      const set = element.getAttribute('srcset') || element.getAttribute('data-srcset') || '';
+      // A URL token may contain commas. A trailing comma separates entries without descriptors.
+      let pos = 0;
+      while (pos < set.length) {
+        while (pos < set.length && /[\s,]/.test(set[pos])) pos++;
+        const start = pos;
+        while (pos < set.length && !/\s/.test(set[pos])) pos++;
+        const token = set.slice(start,pos);
+        if (!token) break;
+        if (token.endsWith(',')) {
+          refs.push(token.replace(/,+$/,''));
+          continue;
+        }
+        const comma = set.indexOf(',',pos);
+        const end = comma < 0 ? set.length : comma;
+        const descriptor = set.slice(pos,end).trim();
+        if (!descriptor || /^(?:[1-9]\d*w|(?:\d+|\d*\.\d+)x)$/.test(descriptor)) refs.push(token);
+        pos = end + 1;
+      }
+    }
+    refs.push(node.getAttribute('src')?.trim());
+    return [...new Set(refs.filter(Boolean))];
   }
   function imageUrl(raw) {
     try {
@@ -144,6 +170,7 @@ const messageReader = (() => {
         part ??= parts.find(p => p.part === url.searchParams.get('part'));
       }
       if (part) {
+        to.dataset.mailPart = part.part;
         local.push('/inline/' + encodeURIComponent(mail.id) + '/' + part.part);
         continue;
       }
@@ -219,6 +246,14 @@ const messageReader = (() => {
     }
     if (!mail.html || (!letter.textContent.trim() && !letter.querySelector('img'))) {
       letter.className = 'plain';letter.textContent = mail.content || '';
+    }
+    const rendered = new Set([...letter.querySelectorAll('img[data-mail-part]')].map(img => img.dataset.mailPart));
+    for (const part of mail.images || []) {
+      if (!part.standalone || rendered.has(part.part)) continue;
+      const img = document.createElement('img');
+      img.alt = 'Image du message';
+      img.src = '/inline/' + encodeURIComponent(mail.id) + '/' + part.part;
+      letter.append(document.createElement('br'),img);
     }
     viewport.append(letter);root.append(style,viewport);
     by('showImages').hidden = external.length === 0;

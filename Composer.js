@@ -255,8 +255,30 @@ const advancedComposer = (() => {
       block.innerHTML = safeMarkup(by('signaturePreview').innerHTML,'outgoing');
       html += signature.innerHTML;body += '\n\n' + (applied.plain || by('signaturePreview').innerText);
     }
+    const inlineImages = [];
+    if (!save) {
+      const template = document.createElement('template');
+      template.innerHTML = html;
+      const ids = new Map();
+      for (const img of template.content.querySelectorAll('img[src]')) {
+        const source = img.getAttribute('src');
+        if (/^cid:/i.test(source)) {
+          notice('Cette image intégrée a perdu son fichier. Remplace-la dans la signature ou le message avant l’envoi.',true);
+          return;
+        }
+        const url = messageReader.imageUrl(source);
+        if (!messageReader.isRasterData(source) && !(url && messageReader.previewUrl(url).startsWith('/'))) continue;
+        if (!ids.has(source)) {
+          const cid = 'image-' + (ids.size + 1) + '.' + draft.requestId + '@carbonio-desktop';
+          ids.set(source,cid);
+          inlineImages.push({cid,source});
+        }
+        img.setAttribute('src','cid:' + ids.get(source));
+      }
+      html = template.innerHTML;
+    }
     if (body.length > 300000 || html.length > 600000) {notice('Ce message dépasse la taille maximale.',true);return;}
-    call(save ? 'saveDraft' : 'send',{...draft,body,html,subject:by('draftSubject').value,to:by('to').value,
+    call(save ? 'saveDraft' : 'send',{...draft,body,html,inlineImages,subject:by('draftSubject').value,to:by('to').value,
       cc:by('cc').value,bcc:by('bcc').value,keys:files.filter(f=>f.key).map(f=>f.key),parts:files.filter(f=>f.part).map(f=>f.part)});
   }
   by('editor').onsubmit = e => {e.preventDefault();submit(false);};

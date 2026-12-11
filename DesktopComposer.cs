@@ -92,6 +92,19 @@ internal sealed partial class DesktopWindow
         if ((draftId != null || parts.Length != 0) && (openMessage?.EditableDraft != true ||
             openMessage.Id != draftId || parts.Any(part => !openMessage.Attachments.Any(a => a.Part == part))))
             throw new FormatException("Rouvre le brouillon pour le modifier.");
+        var images = new List<OutgoingImageRef>();
+        if (!save && input.TryGetProperty("inlineImages", out var descriptors))
+        {
+            if (descriptors.ValueKind != JsonValueKind.Array || descriptors.GetArrayLength() > 40)
+                throw new FormatException("Un message peut contenir jusqu’à 40 images intégrées.");
+            foreach (var entry in descriptors.EnumerateArray())
+            {
+                string cid = Required(entry, "cid", 128);
+                if (cid != $"image-{images.Count + 1}.{requestId}@carbonio-desktop")
+                    throw new FormatException("Identifiant d’image invalide.");
+                images.Add(new OutgoingImageRef(cid, Required(entry, "source", 16 * 1024 * 1024)));
+            }
+        }
         var uploads = new List<string>();
         var active = Session();
         foreach (string key in Keys(input,"keys"))
@@ -100,6 +113,6 @@ internal sealed partial class DesktopWindow
             uploads.Add(await active.Upload(path,token));
         }
         await active.SubmitMail(save, recipients, Optional(input,"subject",1000) ?? "", Optional(input,"body",300000) ?? "",
-            Optional(input,"html",600000) ?? "", requestId, Optional(input,"replyTo",128), draftId, uploads.ToArray(), parts, token);
+            Optional(input,"html",600000) ?? "", requestId, Optional(input,"replyTo",128), draftId, uploads.ToArray(), parts, images, token);
     }
 }
