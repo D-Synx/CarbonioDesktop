@@ -553,7 +553,7 @@
 .extra-tools .color-control {display:flex;align-items:center;gap:4px}
 .color-control input {padding:0;width:28px;height:24px}
 .signature-line {align-items:end}
-.signature-preview {border-inline-start:3px solid var(--line);padding:.5rem .85rem;overflow:auto;max-height:12rem}
+.signature-preview {border-inline-start:3px solid var(--line);padding:.5rem .85rem;overflow:auto;max-height:max(16rem,35vh)}
 .signature-preview img,#draftBody img {max-width:100%}
 #attachmentList:empty,#optionStatus:empty {display:none}
 #attachmentList {margin:.25rem;padding-left:1rem}
@@ -578,3 +578,7 @@ dialog hr {width:100%;border:0;border-top:1px solid var(--line)}
 
 #sigRich {min-height:6rem;padding:.75rem;border:1px solid var(--line);overflow-wrap:anywhere}
 #sigRich img {max-width:100%}
+:is(.signature-preview,#draftBody,#sigRich) table {overflow-wrap:break-word}
+:is(.signature-preview,#draftBody,#sigRich) :where(td,th) {box-sizing:content-box}
+:is(.signature-preview,#draftBody,#sigRich) table img {max-width:none}
+#draftBody,#sigRich {overflow-x:auto}

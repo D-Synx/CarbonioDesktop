@@ -14,10 +14,10 @@ const messageReader = (() => {
     :host {display:block;min-width:0;max-width:100%;isolation:isolate;contain:layout paint;container-type:inline-size}
     .viewport {overflow:auto;max-width:100%;font:400 1rem/1.5 Roboto,Arial,sans-serif;color:#333}
     .plain {white-space:pre-wrap;overflow-wrap:anywhere}
-    .letter {overflow-wrap:anywhere}
-    .letter :where(*) {box-sizing:border-box}
+    .letter {overflow-wrap:break-word;line-height:normal}
     .letter :where(img,table,div) {max-width:100%}
-    .letter :where(img) {height:auto;vertical-align:middle}
+    .letter :where(img) {height:auto}
+    .letter :where(table img) {max-width:none;height:revert}
     .letter :where(p) {margin:0 0 .75em}
     .letter :where(a) {color:#225ca8;text-decoration:underline}
     .letter :where(blockquote) {border-inline-start:3px solid #cfd5dc;margin:.8em 0;padding-inline-start:1em;color:#555}
