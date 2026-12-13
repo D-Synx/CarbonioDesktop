@@ -7,7 +7,7 @@ namespace CarbonioDesktop;
 
 internal sealed partial class MobileSession : IDisposable
 {
-    private const string ClientName = "CarbonioDesktop/0.4.9 (Windows)";
+    private const string ClientName = "CarbonioDesktop/0.5.0-preview.1 (Windows)";
     private readonly Uri server;
     public string ServerHost => server.IsDefaultPort ? server.IdnHost : server.Authority;
     private readonly HttpClient http;

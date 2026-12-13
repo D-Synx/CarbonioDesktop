@@ -111,7 +111,7 @@ internal sealed partial class DesktopWindow : Form
                 ?? throw new InvalidOperationException("Interface embarquée introuvable.");
             using var reader = new StreamReader(stream);
             string page = await reader.ReadToEndAsync(token);
-            string version = typeof(DesktopWindow).Assembly.GetName().Version!.ToString(3);
+            string version = Application.ProductVersion.Split('+')[0];
             byte[] html = System.Text.Encoding.UTF8.GetBytes(page.Replace("{{APP_VERSION}}", version, StringComparison.Ordinal));
 
             var environment = await CoreWebView2Environment.CreateAsync(

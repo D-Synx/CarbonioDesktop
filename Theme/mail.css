@@ -582,3 +582,11 @@ dialog hr {width:100%;border:0;border-top:1px solid var(--line)}
 :is(.signature-preview,#draftBody,#sigRich) :where(td,th) {box-sizing:content-box}
 :is(.signature-preview,#draftBody,#sigRich) table img {max-width:none}
 #draftBody,#sigRich {overflow-x:auto}
+
+#sendReview {width:min(30rem,92vw);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:1.35rem}
+#sendReview::backdrop {background:#13284355}
+#sendReview h2 {margin:0;font-size:1.2rem}
+#reviewItems {padding-inline-start:1.3rem;line-height:1.45;overflow-wrap:anywhere;max-height:45vh;overflow:auto}
+#reviewItems li {margin-block:.65rem}
+#reviewItems li::marker {color:var(--blue)}
+#sendReview .composer-actions {display:flex;flex-wrap:wrap;gap:.5rem}

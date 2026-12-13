@@ -106,6 +106,14 @@
     </section>
   </div>
 </main>
+<dialog id="sendReview" aria-labelledby="reviewTitle">
+  <h2 id="reviewTitle">Avant l’envoi</h2>
+  <ul id="reviewItems"></ul>
+  <div class="composer-actions">
+    <button id="reviewBack" type="button" class="primary" autofocus>Revoir le message</button>
+    <button id="reviewSend" type="button">Envoyer quand même</button>
+  </div>
+</dialog>
 <dialog id="settings" aria-labelledby="settingsTitle"><div class="settings-head"><h2 id="settingsTitle">Options de messagerie</h2><button id="closeOptions" aria-label="Fermer les options">×</button></div>
   <div class="settings-nav"><button id="sigTab">Signatures</button><button id="groupTab">Listes de diffusion</button><button id="mailTab">Messagerie</button></div>
   <p id="optionStatus" role="status"></p>

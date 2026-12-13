@@ -243,7 +243,45 @@ const advancedComposer = (() => {
     } catch (e) {if (draft === opened) notice('Chargement des signatures impossible. '+e.message,true);}
     finally {if (draft === opened) by('composeSignature').disabled = false;}
   }
-  function submit(save) {
+  const review = by('sendReview');
+  function reviewBeforeSend() {
+    const subject = by('draftSubject').value.trim();
+    const text = subject + '\n' + writing.innerText;
+    const items = by('reviewItems');
+    items.replaceChildren();
+    function warn(message,field) {
+      const row = document.createElement('li');
+      row.textContent = message;
+      row.dataset.field = field;
+      items.append(row);
+    }
+    const addresses = ['to','cc','bcc'].flatMap(field =>
+      by(field).value.split(/[,;]/).map(value => value.trim()).filter(Boolean));
+    const domain = by('account').textContent.split('@')[1]?.trim().toLowerCase();
+    const outside = addresses.filter(address => {
+      const recipient = address.match(/@([^<>\s@]+)>?$/)?.[1].toLowerCase();
+      return domain && recipient && recipient !== domain && !recipient.endsWith('.' + domain);
+    });
+    if (outside.length) warn('Hors du domaine ' + domain + ' — ' + outside.join(', '),'to');
+    if (!files.length && /\b(?:pi[eè]ces?\s+jointes?|ci[- ]?joint(?:e?s?)|en annexe|pj|p\.j|attached|attachment)\b/i.test(text))
+      warn('Tu mentionnes une pièce jointe, mais aucun fichier n’est joint.','attach');
+    if (!subject) warn('L’objet est vide.','draftSubject');
+    const placeholders = [...new Set(text.match(/\{\{[^{}\n]{1,80}\}\}|\[(?:nom|prénom|date|salle|à compléter|objet)\]/gi) || [])];
+    if (placeholders.length) warn('Champs à compléter — ' + placeholders.join(', '),'draftBody');
+    if (!items.childElementCount) return false;
+    review.showModal();
+    return true;
+  }
+  by('reviewBack').onclick = () => {
+    review.close();
+    by(by('reviewItems').firstElementChild.dataset.field).focus();
+  };
+  by('reviewSend').onclick = () => {
+    if (!review.open) return;
+    review.close();
+    submit(false,true);
+  };
+  function submit(save,reviewed = false) {
     if (!draft || busy || fileBusy) return;
     if (by('composeSignature').disabled) {notice('Chargement de la signature en cours.');return;}
     hideMatches();
@@ -278,12 +316,15 @@ const advancedComposer = (() => {
       html = template.innerHTML;
     }
     if (body.length > 300000 || html.length > 600000) {notice('Ce message dépasse la taille maximale.',true);return;}
+    if (!save && !reviewed && reviewBeforeSend()) return;
     call(save ? 'saveDraft' : 'send',{...draft,body,html,inlineImages,subject:by('draftSubject').value,to:by('to').value,
       cc:by('cc').value,bcc:by('bcc').value,keys:files.filter(f=>f.key).map(f=>f.key),parts:files.filter(f=>f.part).map(f=>f.part)});
   }
   by('editor').onsubmit = e => {e.preventDefault();submit(false);};
   by('saveDraft').onclick = () => submit(true);
   function close() {
+    review.close();
+    by('reviewItems').replaceChildren();
     hideMatches();savedRange = null;
     const keys = files.filter(f=>f.key).map(f=>f.key);
     if (keys.length && !by('app').hidden) rpc('forgetFiles',{keys}).catch(()=>{});
