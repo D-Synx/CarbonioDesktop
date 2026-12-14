@@ -107,6 +107,14 @@
     </section>
   </div>
 </main>
+<dialog id="openWarning" aria-labelledby="openWarningTitle" aria-describedby="openWarningReason">
+  <h2 id="openWarningTitle">Ouvrir ce message potentiellement indésirable ?</h2>
+  <p id="openWarningReason"></p>
+  <div class="composer-actions">
+    <button id="cancelOpen" type="button" class="primary" autofocus>Annuler</button>
+    <button id="confirmOpen" type="button">Ouvrir quand même</button>
+  </div>
+</dialog>
 <dialog id="sendReview" aria-labelledby="reviewTitle">
   <h2 id="reviewTitle">Avant l’envoi</h2>
   <ul id="reviewItems"></ul>
@@ -338,7 +346,28 @@
     for (const item of nodes.values()) if (!nodes.has(item.parentId)) add(item,0,'');
     return ordered;
   }
-  function senderAvatar({sender: name, address, folderId, spamWarning, subject}) {
+  function warningReason({folderId, spamWarning, subject}) {
+    if ((folderId ?? folder) === '4') return 'Message classé dans les indésirables';
+    if (spamWarning) return 'Message signalé par un en-tête antispam';
+    if (/^\s*(?:\[(?:spam|phishing|pourriel)\]|\*{3,}spam\*{3,})/i.test(subject || ''))
+      return 'Marquage suspect dans l’objet';
+    return '';
+  }
+  function requestOpen(item, row, reason) {
+    if (busy || draft) return;
+    if (!reason) {call('open',{id:item.id}); return;}
+    const dialog = by('openWarning');
+    if (dialog.open) return;
+    by('openWarningReason').textContent = reason + ' — ' + item.subject;
+    by('confirmOpen').onclick = () => {
+      dialog.close();
+      if (row.isConnected && !by('app').hidden && !draft) call('open',{id:item.id});
+    };
+    dialog.showModal();
+    by('cancelOpen').focus();
+  }
+  by('cancelOpen').onclick = () => by('openWarning').close();
+  function senderAvatar({sender: name, address}, label) {
     const words = (name || address || '').trim().split(/\s+/u).filter(Boolean);
     const initials = [words[0], words.length > 1 ? words.at(-1) : '']
       .map(word => Array.from(word || '')[0] || '').join('').toLocaleUpperCase('fr');
@@ -346,10 +375,7 @@
     avatar.className = 'avatar';
     avatar.setAttribute('aria-hidden','true');
     avatar.textContent = initials || '•';
-    const classified = (folderId ?? folder) === '4';
-    const markedSubject = /^\s*(?:\[(?:spam|phishing|pourriel)\]|\*{3,}spam\*{3,})/i.test(subject || '');
-    if (classified || spamWarning || markedSubject) {
-      const label = classified ? 'Message indésirable' : spamWarning ? 'Message potentiellement indésirable (en-tête antispam)' : 'Message à vérifier (marquage dans l’objet)';
+    if (label) {
       avatar.removeAttribute('aria-hidden');
       avatar.setAttribute('role','img');
       avatar.setAttribute('aria-label',label);
@@ -396,8 +422,9 @@
       if (item.preview) {intro.textContent = '– ' + item.preview; snippet.append(intro);}
       const summary = document.createElement('span'); summary.className = 'summary';
       summary.append(line,snippet);
-      row.append(senderAvatar(item),summary);
-      row.onclick = () => {if (!draft) call('open',{id:item.id});};
+      const reason = warningReason(item);
+      row.append(senderAvatar(item,reason),summary);
+      row.onclick = () => requestOpen(item,row,reason);
       by('list').append(row);
     }
     syncButtons();
@@ -421,7 +448,7 @@
     by('editDraft').hidden = !message.editableDraft;
     by('subject').textContent = message.subject;
     by('subject').title = message.subject;
-    by('senderAvatar').replaceChildren(senderAvatar(message));
+    by('senderAvatar').replaceChildren(senderAvatar(message,warningReason(message)));
     by('sender').textContent = message.sender || message.address || 'Expéditeur inconnu';
     by('senderAddress').textContent = message.address !== message.sender ? message.address : '';
     by('sentDate').textContent = message.date ? date.format(new Date(message.date)) : '';

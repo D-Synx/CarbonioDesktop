@@ -22,7 +22,7 @@ internal sealed partial class MobileSession : IDisposable
         return false;
     }
 
-    private const string ClientName = "CarbonioDesktop/0.5.0-preview.4 (Windows)";
+    private const string ClientName = "CarbonioDesktop/0.5.0-preview.5 (Windows)";
     private readonly Uri server;
     public string ServerHost => server.IsDefaultPort ? server.IdnHost : server.Authority;
     private readonly HttpClient http;
@@ -212,7 +212,8 @@ internal sealed partial class MobileSession : IDisposable
         var result = await Soap("Search", new
         {
             _jsns = "urn:zimbraMail", query, types = "message", sortBy,
-            limit = pageSize, offset, recip = "2", header = SpamHeaders
+            // Carbonio only includes requested headers on expanded search hits.
+            limit = pageSize, offset, recip = "2", fetch = "all", read = 0, max = 1, header = SpamHeaders
         }, token);
         var inbox = new List<InboxMessage>();
         foreach (var message in Items(result, "m"))
