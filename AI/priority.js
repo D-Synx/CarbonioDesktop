@@ -172,7 +172,9 @@ refreshModels().catch(()=>status('Stockage des modèles indisponible. Le modèle
 // One database per mailbox. Decisions survive a restart and are never sent to the model host.
 let generation = 0, memory, scanning = false, paused = false;
 let records = new Map(), muted = new Map(), history = [], settings = {};
+const levels=['Haut','Moyen','Bas'];
 const ranks=['À traiter aujourd’hui','Action à prévoir','Pour information'];
+let deletingRequest=false, answering=false;
 let run=null, snapshot=null, displayLimit=100;
 function monthStart(now=new Date()){
   const start=new Date(now.getFullYear(),now.getMonth(),1);
@@ -183,7 +185,7 @@ function monthStart(now=new Date()){
 function inPeriod(date,start=monthStart(),end=Date.now()){
   const t=Date.parse(date);return t>=start && t<=end;
 }
-function scanDue(){return !run || run.start!==monthStart() || run.key!==(modelSelect.value || 'embedded');}
+function scanDue(){return !run || run.start!==monthStart() || run.phase==='Analyse interrompue' || run.key!==(modelSelect.value || 'embedded');}
 function showScan(){
   const format=t=>new Date(t).toLocaleDateString('fr-FR');
   el('scanPeriod').textContent='Du '+format(run?.start??monthStart())+' au '+format(run?.end??Date.now())+' · tous les dossiers';
@@ -249,14 +251,14 @@ function paint() {
   showScan();
   const items=activeAlerts(true), listing=el('alertItems'), decisions=el('alertMemory');
   listing.replaceChildren(); decisions.replaceChildren();
-  if(!items.length) listing.textContent='Aucun résultat à afficher pour cette période.';
+  if(!items.length) listing.textContent=run?.phase==='Analyse terminée'?'Aucun résultat à afficher pour cette période.':'Aucun classement disponible pour le moment.';
   let group='';
   for(const row of items.slice(0,displayLimit)) {
-    if(row.priority!==group){group=row.priority;const h=document.createElement('h3');h.textContent=group;listing.append(h);}
+    if(row.priority!==group){group=row.priority;const h=document.createElement('h3');h.textContent=levels[ranks.indexOf(group)]+' · '+group;listing.append(h);}
     const section=document.createElement('section'), title=document.createElement('strong'), detail=document.createElement('small');
     title.textContent=row.subject || '(Sans objet)'; detail.textContent=row.priority+' · '+row.sender+' · '+(row.date || '').slice(0,10);
     const buttons=document.createElement('div');
-    buttons.append(control('Traité',()=>decide(row,'done')),control('Ignorer ce mail',()=>decide(row,'ignored')));
+    buttons.append(control('Traité',()=>decide(row,'done')),control('Retirer des alertes',()=>decide(row,'ignored')));
     if(row.address)buttons.append(control('Ignorer cet expéditeur',()=>mute(row.address,true)));
     section.append(title,detail,buttons);listing.append(section);
   }
@@ -273,7 +275,18 @@ function paint() {
       settings.topics=settings.topics.filter(other=>other!==t);await save('settings',settings);paint();
     }));decisions.append(p);
   }
-  el('alertHistory').replaceChildren(...history.map(text=>{const p=document.createElement('p');p.textContent=text;return p;}));
+  const transcript=el('alertHistory');transcript.replaceChildren();
+  for(let i=0;i<history.length;i+=2){
+    const block=document.createElement('section');
+    for(const text of history.slice(i,i+2)){const p=document.createElement('p');p.textContent=text;block.append(p);}
+    const remove=control('Supprimer la demande',async()=>{
+      if(deletingRequest||answering)return;
+      const g=generation, updated=history.filter((_,index)=>index<i || index>=i+2);
+      deletingRequest=true;
+      try{await save('chat',updated);if(g===generation){history=updated;paint();}}
+      finally{deletingRequest=false;if(g===generation)paint();}
+    });remove.disabled=answering || deletingRequest;block.append(remove);transcript.append(block);
+  }
 }
 async function account(key) {
   const g=++generation; paused=true; memory?.close();memory=undefined;
@@ -293,7 +306,7 @@ async function account(key) {
     else if(key==='lastScan')run=values[i];
     else if(key==='chat')history=values[i];
     else if(key==='settings')settings=values[i];
-  });paint(); if(el('alertPanel').open && !working && scanDue())startScan();
+  });if(run?.failures?.length)el('scanInfo').textContent=run.failures.join(' · ');paint(); if(el('alertPanel').open && !working && scanDue())startScan();
 }
 const report = e => {el('scanInfo').textContent=e.message;};
 window.addEventListener('alert-account',e=>account(e.detail).catch(report));
@@ -317,28 +330,40 @@ async function startScan(){
   const start=monthStart(), end=Date.now(), key=modelSelect.value || 'embedded';
   run={start,end,key,model:modelSelect.selectedOptions[0].textContent,phase:'Recherche des messages',found:0,modelCount:0,
     rules:0,cached:0,skipped:0,current:'',determinate:false};showScan();
-  const messages=new Map();let offset=0,more=true;
+  const messages=new Map(), failures=[];
   try {
-    while(more&&!paused&&g===generation){
-      const page=await advancedComposer.alertPage(offset);
-      if(g!==generation)return;
-      for(const m of page.messages)if(m.id && inPeriod(m.date,start,end))messages.set(m.id,m);
-      offset+=page.messages.length;
-      if(page.more && !page.messages.length)throw Error('Carbonio a renvoyé une page vide avant la fin de la recherche.');
-      more=page.more;
-      run.found=messages.size;showScan();
+    for(const mailbox of [...folders].sort((a,b)=>Number(b.id==='2')-Number(a.id==='2'))){
+      if(paused||g!==generation)break;
+      run.current=mailbox.name;showScan();
+      let offset=0;
+      try{
+        while(!paused){
+          const page=await advancedComposer.alertPage(mailbox.id,offset);
+          if(g!==generation)return;
+          for(const m of page.messages)if(m.id && inPeriod(m.date,start,end))messages.set(m.id,m);
+          run.found=messages.size;showScan();
+          if(!page.more || page.messages.some(m=>Date.parse(m.date)<start))break;
+          if(!page.messages.length)throw Error('Page vide inattendue.');
+          offset+=page.messages.length;
+        }
+      }catch(e){if(g!==generation)return;failures.push(mailbox.name+' : '+e.message);}
     }
-    if(!paused){snapshot=new Set(messages.keys());run.determinate=true;paint();}
+    if(g!==generation)return;
+    run.failures=failures;
+    if(failures.length)el('scanInfo').textContent=failures.join(' · ');
+    if(!paused){snapshot=failures.length?null:new Set(messages.keys());run.determinate=true;paint();}
     for(const mail of messages.values()){
       if(paused||g!==generation)break;
       const old=records.get(mail.id),address=(mail.address||'').trim().toLowerCase();
       if(old?.state==='done'||old?.state==='ignored'||muted.has(address)||topic(mail.subject)==='ignore'){run.skipped++;showScan();continue;}
-      if(old?.modelKey===key){run.cached++;showScan();continue;}
+      if(old?.modelKey===key && old.scanVersion===2){run.cached++;showScan();continue;}
       const cue=key==='embedded' && explicitPriority(mail.subject||'',(mail.content||'').slice(0,850));
       run.phase=cue?'Classement par règle':'Évaluation par le modèle';run.current=mail.subject||'(Sans objet)';showScan();
-      const priority=cue || await classify(mail);
+      let priority=cue || await classify(mail);
+      if(priority===ranks[2] && /changement de salle|bon de commande|demande de devis|devis demandé|équipement en visioconférence/iu.test(mail.subject+' '+mail.content))
+        priority=ranks[1];
       if(g!==generation)return;
-      const row={id:mail.id,address,sender:mail.sender,subject:mail.subject,date:mail.date,priority,modelKey:key,
+      const row={id:mail.id,address,sender:mail.sender,subject:mail.subject,date:mail.date,priority,modelKey:key,scanVersion:2,
         state:priority==='Pour information'?'info':'suggested'};
       // Keep decisions made while the model was evaluating this message.
       if(['done','ignored'].includes(records.get(mail.id)?.state)){run.skipped++;continue;}
@@ -347,20 +372,20 @@ async function startScan(){
       records.set(row.id,row);if(cue)run.rules++;else run.modelCount++;
       if(el('alertPanel').open)paint();else showScan();
     }
-    if(g===generation){run.phase=paused?'Analyse suspendue':'Analyse terminée';run.current='';run.finished=Date.now();await save('lastScan',run);}
+    if(g===generation){run.phase=paused?'Analyse suspendue':failures.length?(messages.size?'Analyse partielle':'Analyse interrompue'):'Analyse terminée';run.current='';run.finished=Date.now();await save('lastScan',run);}
   }catch(e){if(g===generation){run.phase='Analyse interrompue';report(e);}}
   finally{scanning=false;lock(false);el('stopAlerts').hidden=true;el('scanAlerts').disabled=false;paint();}
 }
 el('alertChat').onsubmit=async e=>{
   e.preventDefault();
   const question=el('alertQuestion').value.trim(),g=generation;
-  if(!question||working||!memory)return;
+  if(!question||working||deletingRequest||!memory)return;
   const terms=question.toLowerCase().split(/[^\p{L}\d]+/u).filter(w=>w.length>3);
   const score=r=>terms.filter(t=>(r.subject+' '+r.sender).toLowerCase().includes(t)).length;
   const related=activeAlerts().sort((a,b)=>score(b)-score(a)).slice(0,4);
-  lock(true);el('scanInfo').textContent='Préparation de la réponse locale…';
+  answering=true;lock(true);paint();el('scanInfo').textContent='Préparation de la réponse locale…';
   try {
-    let answer='Aucune alerte en attente dans les messages déjà analysés.';
+    let answer=run?.phase==='Analyse terminée'?'Aucune alerte en attente dans les messages déjà analysés.':'Le scan est incomplet. Je ne peux pas conclure sur les priorités de cette période.';
     const instruction=question.match(/^(ignorer|suivre)\s+le sujet\s*:\s*(.{1,120})$/iu);
     if(instruction) {
       const text=instruction[2].trim().toLocaleLowerCase('fr');
@@ -384,5 +409,5 @@ el('alertChat').onsubmit=async e=>{
     await save('chat',updated);
     if(g===generation){history=updated;el('alertQuestion').value='';el('scanInfo').textContent='';paint();}
   }catch(e){if(g===generation)report(e);}
-  finally{lock(false);}
+  finally{answering=false;lock(false);paint();}
 };

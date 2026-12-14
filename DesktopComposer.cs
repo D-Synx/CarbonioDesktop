@@ -24,7 +24,7 @@ internal sealed partial class DesktopWindow
                 case "alertPage":
                     int offset = input.GetProperty("offset").GetInt32();
                     if (offset < 0) throw new FormatException("Page invalide.");
-                    value = await active.ReadAlertPage(offset,token);
+                    value = await active.ReadAlertPage(Id(input,"folder"),offset,token);
                     break;
                 case "lookup":
                     value = await active.Lookup(Required(input,"query",256),token);

@@ -22,7 +22,7 @@ internal sealed partial class MobileSession : IDisposable
         return false;
     }
 
-    private const string ClientName = "CarbonioDesktop/0.5.0-preview.10 (Windows)";
+    private const string ClientName = "CarbonioDesktop/0.5.0-preview.11 (Windows)";
     private readonly Uri server;
     public string ServerHost => server.IsDefaultPort ? server.IdnHost : server.Authority;
     private readonly HttpClient http;
@@ -193,27 +193,16 @@ internal sealed partial class MobileSession : IDisposable
             : account;
     }
 
-    public async Task<object> ReadAlertPage(int offset, CancellationToken token)
+    public async Task<object> ReadAlertPage(string folder, int offset, CancellationToken token)
     {
-        var result = await Soap("Search", new
-        {
-            _jsns = "urn:zimbraMail", query = "in:anywhere after:-32d",
-            types = "message", sortBy = "dateDesc", limit = 30, offset, recip = "0",
-            fetch = "all", read = 0, max = 1600, html = 0
-        }, token);
-        var messages = Items(result, "m").Select(hit => {
-            var sender = GetAddress(hit, "f");
-            var part = BodyParts(hit).FirstOrDefault(p => MediaType(p) == "text/plain");
-            return new { id = Value(hit,"id"), folderId = Value(hit,"l"), sender = sender.Name,
-                address = sender.Email, subject = Text(hit,"su") ?? "", date = Date(hit),
-                content = Text(part,"content") ?? Text(hit,"fr") ?? "" };
-        }).ToArray();
-        return new { messages, more = result.TryGetProperty("more",out var more) &&
-            (more.ValueKind == JsonValueKind.True || more.ToString() == "1") };
+        var page = await ReadMail(folder, "", offset, token, compareJunkSenders: false);
+        return new { messages = page.Messages.Select(m => new {
+            m.Id, m.FolderId, m.Subject, m.Sender, m.Address, m.Date, content = m.Preview
+        }), page.More };
     }
 
     public async Task<MailPage> ReadMail(string folder, string filter, int offset, CancellationToken token,
-        string sortBy = "dateDesc", string criteria = "")
+        string sortBy = "dateDesc", string criteria = "", bool compareJunkSenders = true)
     {
         const int pageSize = 40;
         string query = folder == "2" ? inboxQuery : "inid:\"" + folder + "\"";
@@ -249,7 +238,7 @@ internal sealed partial class MobileSession : IDisposable
             (hasMore.ValueKind == JsonValueKind.True || hasMore.ToString() == "1");
         List<JunkSender> junkSenders = [];
         bool lookupFailed = false;
-        if (folder == "2" && inbox.Count > 0)
+        if (compareJunkSenders && folder == "2" && inbox.Count > 0)
         {
             try
             {

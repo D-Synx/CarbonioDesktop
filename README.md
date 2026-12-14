@@ -1,4 +1,4 @@
-# Carbonio Desktop 0.5.0-preview.10
+# Carbonio Desktop 0.5.0-preview.11
 
 Prototype Windows. Le contrôle avant envoi signale les destinataires hors du domaine du compte et de ses sous-domaines, les mentions de pièces jointes oubliées, les objets vides et les champs de modèle comme `{{salle}}`. Il se fonde sur les adresses saisies et ne consulte pas les membres des listes.
 
@@ -22,7 +22,7 @@ La fenêtre adopte le favicon régional après association au serveur de la Rég
 
 ## Utilisation
 
-1. Lance `CarbonioDesktop-0.5.0-preview.10.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
+1. Lance `CarbonioDesktop-0.5.0-preview.11.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
 2. Choisis **Connexion par QR**, colle le texte du QR ou sélectionne une image PNG, JPEG ou BMP. Vérifie le serveur et le compte affichés, puis confirme. Si le serveur l’exige, saisis aussi le code de validation en deux étapes.
 3. Depuis la messagerie, ouvre tes dossiers et messages, recherche, rédige ou réponds. Tu peux aussi marquer un message comme lu ou non lu, le déplacer ou le mettre à la corbeille.
 
@@ -60,9 +60,9 @@ SmolLM2‑135M‑Instruct (Hugging Face, Apache 2.0), quantifié en GGUF Q4_K_M 
 
 ### Alertes et dialogue
 
-Sous la boîte de réception, déplie **Alertes IA** puis ouvre l’assistant. Le scan couvre le dernier mois calendaire glissant dans tous les dossiers. Il démarre à la première ouverture pour la période et le modèle, et peut être relancé ou suspendu. Le client lit les objets et des extraits de texte sans marquer les messages comme lus. Le panneau affiche la recherche, la progression, les évaluations du modèle, les règles, les résultats en mémoire et les exclusions. Les résultats sont triés par priorité puis par date, avec pagination au-delà de 100 messages. Les décisions manuelles restent prioritaires lors d’un changement de modèle.
+Sous la boîte de réception, déplie **Alertes IA** puis ouvre l’assistant. Le scan couvre le dernier mois calendaire glissant dans tous les dossiers. Il démarre à la première ouverture pour la période et le modèle, et peut être relancé ou suspendu. Le client lit les objets et des extraits de texte sans marquer les messages comme lus. Le panneau affiche la recherche, la progression, les évaluations du modèle, les règles, les résultats en mémoire et les exclusions. Le scan utilise la liste de chaque dossier et indique les dossiers refusés en cas de résultat partiel. Les résultats sont triés par niveau (Haut, Moyen, Bas) puis par date, avec pagination au-delà de 100 messages. Les décisions manuelles restent prioritaires lors d’un changement de modèle.
 
-Les choix **Traité**, **Ignorer ce mail**, **Ignorer cet expéditeur** et les consignes « Ignorer le sujet : … » ou « Suivre le sujet : … » sont conservés dans le profil local par serveur et compte. Le dialogue utilise jusqu’à quatre suggestions actives pour répondre à une question. Les douze derniers échanges restent accessibles après redémarrage.
+Les choix **Traité**, **Ignorer ce mail**, **Ignorer cet expéditeur** et les consignes « Ignorer le sujet : … » ou « Suivre le sujet : … » sont conservés dans le profil local par serveur et compte. Le dialogue utilise jusqu’à quatre suggestions actives pour répondre à une question. Les douze derniers échanges restent accessibles après redémarrage. « Supprimer la demande » efface la question et sa réponse du dialogue local. Les consignes mémorisées peuvent être retirées dans « Décisions mémorisées ».
 
 ## Compilation
 

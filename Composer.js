@@ -463,5 +463,5 @@ const advancedComposer = (() => {
     pending.clear();
     fillSettings('');by('groups').replaceChildren();
   }
-  return {start,close,reset,fetchSignatures,alertPage:offset=>rpc('alertPage',{offset})};
+  return {start,close,reset,fetchSignatures,alertPage:(folder,offset)=>rpc('alertPage',{folder,offset})};
 })();
