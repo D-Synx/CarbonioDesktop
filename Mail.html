@@ -346,11 +346,15 @@
     for (const item of nodes.values()) if (!nodes.has(item.parentId)) add(item,0,'');
     return ordered;
   }
-  function warningReason({folderId, spamWarning, subject}) {
+  const junkAddresses = new Set(), junkNames = new Set();
+  const senderKey = value => (value || '').normalize('NFC').trim().replace(/\s+/gu,' ').toLowerCase();
+  function warningReason({folderId, spamWarning, subject, sender, address}) {
     if ((folderId ?? folder) === '4') return 'Message classé dans les indésirables';
     if (spamWarning) return 'Message signalé par un en-tête antispam';
     if (/^\s*(?:\[(?:spam|phishing|pourriel)\]|\*{3,}spam\*{3,})/i.test(subject || ''))
       return 'Marquage suspect dans l’objet';
+    if (folder === '2' && junkAddresses.has(senderKey(address))) return 'Cette adresse figure aussi dans vos indésirables';
+    if (folder === '2' && junkNames.has(senderKey(sender))) return 'Un message dans vos indésirables utilise le même nom affiché. Vérifiez l’adresse de l’expéditeur';
     return '';
   }
   function requestOpen(item, row, reason) {
@@ -392,6 +396,13 @@
     return avatar;
   }
   function renderList(page) {
+    junkAddresses.clear(); junkNames.clear();
+    for (const entry of page.junkSenders || []) {
+      const address = senderKey(entry.address), name = senderKey(entry.name);
+      if (address) junkAddresses.add(address);
+      if (name && name !== address) junkNames.add(name);
+    }
+    if (page.lookupFailed) notice('Comparaison avec les indésirables indisponible. Actualisez pour réessayer.',true);
     if (requestedOptions) folderOptions.set(folder,requestedOptions);
     showCriteria();
     offset = page.offset; more = page.more;

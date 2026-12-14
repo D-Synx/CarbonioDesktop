@@ -22,7 +22,7 @@ internal sealed partial class MobileSession : IDisposable
         return false;
     }
 
-    private const string ClientName = "CarbonioDesktop/0.5.0-preview.5 (Windows)";
+    private const string ClientName = "CarbonioDesktop/0.5.0-preview.6 (Windows)";
     private readonly Uri server;
     public string ServerHost => server.IsDefaultPort ? server.IdnHost : server.Authority;
     private readonly HttpClient http;
@@ -228,7 +228,30 @@ internal sealed partial class MobileSession : IDisposable
 
         bool more = result.TryGetProperty("more", out var hasMore) &&
             (hasMore.ValueKind == JsonValueKind.True || hasMore.ToString() == "1");
-        return new MailPage(inbox, offset, more);
+        List<JunkSender> junkSenders = [];
+        bool lookupFailed = false;
+        if (folder == "2" && inbox.Count > 0)
+        {
+            try
+            {
+                var junk = await Soap("Search", new
+                {
+                    _jsns = "urn:zimbraMail", query = "inid:\"4\"", types = "message",
+                    sortBy = "dateDesc", limit = 200, recip = "0", read = 0
+                }, token);
+                foreach (var hit in Items(junk, "m"))
+                {
+                    var sender = GetAddress(hit, "f");
+                    junkSenders.Add(new(sender.Name, sender.Email));
+                }
+            }
+            catch (Exception ex) when (!token.IsCancellationRequested &&
+                ex is HttpRequestException or InvalidOperationException or OperationCanceledException or JsonException)
+            {
+                lookupFailed = true;
+            }
+        }
+        return new MailPage(inbox, offset, more, junkSenders, lookupFailed);
     }
 
     public async Task<IReadOnlyList<MailFolder>> ReadFolders(CancellationToken token)
@@ -536,7 +559,8 @@ internal sealed partial class MobileSession : IDisposable
 
 internal sealed record OtpMethod(string Id, string Label);
 internal sealed record InboxMessage(string Id, string Sender, string Address, string Subject, string Preview, bool Unread, DateTimeOffset? Date, string? FolderId, bool SpamWarning);
-internal sealed record MailPage(IReadOnlyList<InboxMessage> Messages, int Offset, bool More);
+internal sealed record JunkSender(string Name, string Address);
+internal sealed record MailPage(IReadOnlyList<InboxMessage> Messages, int Offset, bool More, List<JunkSender> JunkSenders, bool LookupFailed);
 internal sealed record MailFolder(string Id, string Name, string? ParentId, string? Unread);
 internal sealed record MailDetail(string Id, string Subject, string Sender, string Address, string ReplyTo,
     string Content, string? Html, DateTimeOffset? Date, bool Unread, Recipient[] Recipients, List<InlineImage> Images, bool Truncated, List<DraftPart> Attachments, bool EditableDraft, string? OriginalId, string DraftSubject, string? FolderId, bool SpamWarning);
