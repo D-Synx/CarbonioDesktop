@@ -49,3 +49,10 @@ export async function priority(mail) {
   if(scores[0]>=0)return 'À traiter aujourd’hui';
   return scores[1]>=0 || scores[2]>=0 || scores[3]>=0 ? 'Action à prévoir' : 'Pour information';
 }
+
+if(typeof DedicatedWorkerGlobalScope!=='undefined' && self instanceof DedicatedWorkerGlobalScope){
+  self.onmessage=async({data})=>{
+    try{self.postMessage({priority:await priority(data)});}
+    catch(e){self.postMessage({error:e.message});}
+  };
+}
