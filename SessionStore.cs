@@ -47,5 +47,6 @@ internal static class SessionStore
     public static void Clear() => File.Delete(FilePath);
 }
 
-internal sealed record SavedSession(Uri Server, int Version, string Device, SavedCookie[] Cookies);
+internal sealed record SavedSession(Uri Server, int Version, string Device, SavedCookie[] Cookies,
+    string? Username = null, string? MobileKey = null, string? Account = null);
 internal sealed record SavedCookie(string Name, string Value, string Path, string Domain, DateTime Expires);

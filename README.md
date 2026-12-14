@@ -1,4 +1,4 @@
-# Carbonio Desktop 0.5.0-preview.1
+# Carbonio Desktop 0.5.0-preview.2
 
 Prototype Windows. Le contrôle avant envoi signale les destinataires hors du domaine du compte et de ses sous-domaines, les mentions de pièces jointes oubliées, les objets vides et les champs de modèle comme `{{salle}}`. Il se fonde sur les adresses saisies et ne consulte pas les membres des listes.
 
@@ -22,7 +22,7 @@ La fenêtre adopte le favicon régional après association au serveur de la Rég
 
 ## Utilisation
 
-1. Lance `CarbonioDesktop-0.5.0-preview.1.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
+1. Lance `CarbonioDesktop-0.5.0-preview.2.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
 2. Choisis **Connexion par QR**, colle le texte du QR ou sélectionne une image PNG, JPEG ou BMP. Vérifie le serveur et le compte affichés, puis confirme. Si le serveur l’exige, saisis aussi le code de validation en deux étapes.
 3. Depuis la messagerie, ouvre tes dossiers et messages, recherche, rédige ou réponds. Tu peux aussi marquer un message comme lu ou non lu, le déplacer ou le mettre à la corbeille.
 
@@ -32,7 +32,7 @@ Le bouton **Filtres** dans le bandeau du dossier combine les critères Non lus, 
 
 Fais glisser la séparation entre les dossiers et la liste des messages, ou celle entre la liste et la lecture. En rédaction, tu peux aussi ajuster la séparation entre les dossiers et l’éditeur. Les proportions sont mémorisées sur ce poste pour chaque vue. Un double-clic sur une séparation rétablit les largeurs par défaut de la vue. Au clavier, utilise Tab puis les flèches gauche et droite.
 
-Windows protège les cookies de la session sur le poste, pour ton compte Windows. Le client vérifie la session auprès de Carbonio au prochain démarrage et redemande le QR si elle a expiré. Le QR et son mot de passe ne sont pas conservés. Le bouton **Déconnexion** efface la session locale et revient à la connexion par QR.
+Windows chiffre les cookies et la clé mobile du QR avec DPAPI pour le compte Windows courant. Après expiration des cookies, le client utilise la clé mémorisée pour ouvrir une nouvelle session, au démarrage ou à la reprise d’activité. Carbonio peut demander son second facteur. Une panne réseau conserve la clé. **Déconnexion** efface cookies et clé sur ce poste. Une installation mise à jour doit importer le QR une première fois pour mémoriser sa clé.
 
 ## Lecture et rédaction HTML
 

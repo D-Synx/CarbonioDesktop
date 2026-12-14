@@ -7,7 +7,7 @@ namespace CarbonioDesktop;
 
 internal sealed partial class MobileSession : IDisposable
 {
-    private const string ClientName = "CarbonioDesktop/0.5.0-preview.1 (Windows)";
+    private const string ClientName = "CarbonioDesktop/0.5.0-preview.2 (Windows)";
     private readonly Uri server;
     public string ServerHost => server.IsDefaultPort ? server.IdnHost : server.Authority;
     private readonly HttpClient http;
@@ -16,6 +16,7 @@ internal sealed partial class MobileSession : IDisposable
     private string? account;
     private CookieContainer? cookies;
     private readonly string deviceId;
+    private CarbonioQrCredentials? remembered;
 
     public MobileSession(Uri server) : this(server, new CookieContainer(), Guid.NewGuid().ToString("N"))
     {
@@ -58,7 +59,7 @@ internal sealed partial class MobileSession : IDisposable
             throw new InvalidDataException("Session enregistrée invalide.");
 
         var jar = new CookieContainer();
-        foreach (var item in saved.Cookies)
+        foreach (var item in saved.Cookies.Where(c => c.Expires == DateTime.MinValue || c.Expires.ToUniversalTime() > DateTime.UtcNow))
         {
             var cookie = new Cookie(item.Name, item.Value, item.Path)
             {
@@ -70,7 +71,11 @@ internal sealed partial class MobileSession : IDisposable
             jar.Add(saved.Server, cookie);
         }
 
-        return new MobileSession(saved.Server, jar, saved.Device) { apiVersion = saved.Version };
+        return new MobileSession(saved.Server, jar, saved.Device) {
+            apiVersion = saved.Version,
+            remembered = string.IsNullOrEmpty(saved.Username) || string.IsNullOrEmpty(saved.MobileKey)
+                ? null : new CarbonioQrCredentials(saved.Server, saved.Username, saved.MobileKey)
+        };
     }
 
     public SavedSession? Snapshot()
@@ -82,7 +87,29 @@ internal sealed partial class MobileSession : IDisposable
             .Where(cookie => !cookie.Expired && cookie.Name is ("ZM_AUTH_TOKEN" or "ZX_AUTH_TOKEN"))
             .Select(cookie => new SavedCookie(cookie.Name, cookie.Value, cookie.Path, cookie.Domain, cookie.Expires))
             .ToArray();
-        return entries.Length == 0 ? null : new SavedSession(server, apiVersion, deviceId, entries);
+        return entries.Length == 0 && remembered == null ? null :
+            new SavedSession(server, apiVersion, deviceId, entries, remembered?.Username, remembered?.Password, account);
+    }
+
+    public async Task<string> RestoreAccount(string? expectedAccount,
+        Func<IReadOnlyList<OtpMethod>, CancellationToken, Task> validateOtp, CancellationToken token)
+    {
+        string confirmed;
+        try { confirmed = await VerifyAccount(token); }
+        catch (MailServerException ex) when (ex.Status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            if (remembered == null)
+                throw new InvalidOperationException("La session a expiré. Importe ton QR une fois pour mémoriser sa clé sur ce poste.");
+            var methods = await BeginLogin(remembered, token);
+            if (methods != null) await validateOtp(methods, token);
+            confirmed = await VerifyAccount(token);
+        }
+        if (expectedAccount != null && !string.Equals(expectedAccount, confirmed, StringComparison.OrdinalIgnoreCase))
+        {
+            account = null;
+            throw new InvalidOperationException("Le compte confirmé a changé. Reconnecte-toi avec ton QR.");
+        }
+        return confirmed;
     }
 
     public async Task<IReadOnlyList<OtpMethod>?> BeginLogin(CarbonioQrCredentials credential, CancellationToken token)
@@ -112,6 +139,7 @@ internal sealed partial class MobileSession : IDisposable
         }, token);
         EnsureSuccess(reply, "Le serveur a refusé la connexion avec ce QR");
         using var login = await ReadJson(reply, token);
+        remembered = credential;
 
         if (login.RootElement.TryGetProperty("2FA", out var secondFactor) && secondFactor.ValueKind == JsonValueKind.True)
         {
@@ -387,13 +415,18 @@ internal sealed partial class MobileSession : IDisposable
             Body = new Dictionary<string, T> { [operation + "Request"] = body }
         };
         using var reply = await PostJson(new Uri(server, "/service/soap/" + operation + "Request"), request, token);
+        if (reply.StatusCode == HttpStatusCode.InternalServerError || reply.IsSuccessStatusCode)
+        {
+            using var faultJson = await ReadJson(reply, token);
+            if (faultJson.RootElement.TryGetProperty("Body", out var envelope) &&
+                envelope.TryGetProperty("Fault", out var fault) && fault.TryGetProperty("Detail", out var detail) &&
+                detail.TryGetProperty("Error", out var error) && Text(error,"Code") is ("service.AUTH_REQUIRED" or "service.AUTH_EXPIRED"))
+                throw new MailServerException(HttpStatusCode.Unauthorized,"La session a expiré. Réessaie pour te reconnecter.");
+            if (reply.IsSuccessStatusCode && envelope.ValueKind == JsonValueKind.Object &&
+                envelope.TryGetProperty(operation + "Response", out var success)) return success.Clone();
+        }
         EnsureSuccess(reply, "Carbonio a refusé la demande");
-        using var json = await ReadJson(reply, token);
-        if (!json.RootElement.TryGetProperty("Body", out var response) ||
-            !response.TryGetProperty(operation + "Response", out var result))
-            throw new InvalidOperationException("Carbonio n’a pas confirmé cette opération.");
-
-        return result.Clone();
+        throw new InvalidOperationException("Carbonio n’a pas confirmé cette opération.");
     }
 
     private static IEnumerable<JsonElement> Items(JsonElement element, string property)
