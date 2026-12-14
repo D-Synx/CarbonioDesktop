@@ -111,7 +111,12 @@
 <dialog id="alertPanel" aria-labelledby="alertHeading">
   <div class="settings-head"><h2 id="alertHeading">Alertes IA</h2><button id="closeAlerts" aria-label="Fermer">×</button></div>
   <label><span><input id="pinAlerts" type="checkbox"> Épingler la section Alertes</span></label>
-  <div class="option-actions"><button id="scanAlerts">Analyser les mails reçus</button><button id="stopAlerts" hidden>Suspendre</button></div>
+  <div class="option-actions"><button id="scanAlerts">Scanner le dernier mois</button><button id="stopAlerts" hidden>Suspendre</button></div>
+  <section id="scanBoard" aria-label="Suivi du scan">
+    <strong id="scanPhase">Prêt à scanner</strong><small id="scanPeriod"></small>
+    <progress id="scanProgress" aria-label="Avancement du scan" value="0" max="1"></progress>
+    <span id="scanCounts"></span><small id="scanCurrent"></small>
+  </section>
   <p id="scanInfo" role="status"></p><div id="alertItems"></div>
   <details><summary>Décisions mémorisées</summary><div id="alertMemory"></div></details>
   <h3>Dialogue local</h3><div id="alertHistory"></div>

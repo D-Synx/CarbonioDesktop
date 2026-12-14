@@ -172,6 +172,28 @@ refreshModels().catch(()=>status('Stockage des modèles indisponible. Le modèle
 // One database per mailbox. Decisions survive a restart and are never sent to the model host.
 let generation = 0, memory, scanning = false, paused = false;
 let records = new Map(), muted = new Map(), history = [], settings = {};
+const ranks=['À traiter aujourd’hui','Action à prévoir','Pour information'];
+let run=null, snapshot=null, displayLimit=100;
+function monthStart(now=new Date()){
+  const start=new Date(now.getFullYear(),now.getMonth(),1);
+  start.setDate(0);
+  start.setDate(Math.min(now.getDate(),start.getDate()));
+  return start.getTime();
+}
+function inPeriod(date,start=monthStart(),end=Date.now()){
+  const t=Date.parse(date);return t>=start && t<=end;
+}
+function scanDue(){return !run || run.start!==monthStart() || run.key!==(modelSelect.value || 'embedded');}
+function showScan(){
+  const format=t=>new Date(t).toLocaleDateString('fr-FR');
+  el('scanPeriod').textContent='Du '+format(run?.start??monthStart())+' au '+format(run?.end??Date.now())+' · tous les dossiers';
+  el('scanPhase').textContent=run?.phase || 'Prêt à scanner';
+  const bar=el('scanProgress');
+  if(run && !run.determinate && scanning)bar.removeAttribute('value');
+  else {bar.max=Math.max(1,run?.found||0);bar.value=run?run.modelCount+run.rules+run.cached+run.skipped:0;}
+  el('scanCounts').textContent=run?run.found+' trouvés · '+run.modelCount+' évalués par le modèle · '+run.rules+' par règle · '+run.cached+' en mémoire · '+run.skipped+' écartés':'';
+  el('scanCurrent').textContent=run?[run.model,run.current,run.finished?new Date(run.finished).toLocaleString('fr-FR'):''].filter(Boolean).join(' · '):'';
+}
 function idb(request) {
   return new Promise((resolve,reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -197,9 +219,9 @@ function updateEntry() {
     settings.expanded=button.open;save('settings',settings).catch(report);
   };
 }
-function activeAlerts() {
-  return [...records.values()].filter(r=>(r.state==='suggested' || (r.state==='info' && topic(r.subject)==='follow')) && !muted.has(r.address) && topic(r.subject)!=='ignore')
-    .sort((a,b)=>Number(b.priority==='À traiter aujourd’hui')-Number(a.priority==='À traiter aujourd’hui') || String(b.date).localeCompare(String(a.date)));
+function activeAlerts(includeInfo=false) {
+  return [...records.values()].filter(r=>(r.state==='suggested' || (r.state==='info' && (includeInfo || topic(r.subject)==='follow'))) && inPeriod(r.date) && (!snapshot || snapshot.has(r.id)) && !muted.has(r.address) && topic(r.subject)!=='ignore')
+    .sort((a,b)=>ranks.indexOf(a.priority)-ranks.indexOf(b.priority) || String(b.date).localeCompare(String(a.date)));
 }
 function topic(subject) {
   const match=(settings.topics||[]).findLast(t=>(subject||'').toLocaleLowerCase('fr').includes(t.text));
@@ -224,10 +246,13 @@ async function mute(address,enabled) {
 }
 function paint() {
   updateEntry(); el('pinAlerts').checked=!!settings.pinned; el('aiAlertsEnabled').checked=settings.visible!==false;
-  const items=activeAlerts(), listing=el('alertItems'), decisions=el('alertMemory');
+  showScan();
+  const items=activeAlerts(true), listing=el('alertItems'), decisions=el('alertMemory');
   listing.replaceChildren(); decisions.replaceChildren();
-  if(!items.length) listing.textContent='Aucune suggestion en attente.';
-  for(const row of items.slice(0,100)) {
+  if(!items.length) listing.textContent='Aucun résultat à afficher pour cette période.';
+  let group='';
+  for(const row of items.slice(0,displayLimit)) {
+    if(row.priority!==group){group=row.priority;const h=document.createElement('h3');h.textContent=group;listing.append(h);}
     const section=document.createElement('section'), title=document.createElement('strong'), detail=document.createElement('small');
     title.textContent=row.subject || '(Sans objet)'; detail.textContent=row.priority+' · '+row.sender+' · '+(row.date || '').slice(0,10);
     const buttons=document.createElement('div');
@@ -235,6 +260,7 @@ function paint() {
     if(row.address)buttons.append(control('Ignorer cet expéditeur',()=>mute(row.address,true)));
     section.append(title,detail,buttons);listing.append(section);
   }
+  if(items.length>displayLimit)listing.append(control('Afficher les résultats suivants',()=>{displayLimit+=100;paint();}));
   for(const row of records.values()) if(row.state==='ignored'||row.state==='done') {
     const p=document.createElement('p'); p.append((row.state==='done'?'Traité · ':'Ignoré · ')+row.subject+' ',control('Rétablir',()=>decide(row,'suggested'))); decisions.append(p);
   }
@@ -251,7 +277,7 @@ function paint() {
 }
 async function account(key) {
   const g=++generation; paused=true; memory?.close();memory=undefined;
-  records=new Map();muted=new Map();history=[];settings={};el('alertPanel').close();el('scanInfo').textContent='';el('alertQuestion').value='';paint();
+  records=new Map();muted=new Map();history=[];settings={};run=null;snapshot=null;displayLimit=100;el('alertPanel').close();el('scanInfo').textContent='';el('alertQuestion').value='';paint();
   if(!key)return;
   const request=indexedDB.open('carbonio-alerts-v1:'+key,1);
   request.onupgradeneeded=()=>request.result.createObjectStore('data');
@@ -264,15 +290,16 @@ async function account(key) {
   keys.forEach((key,i)=>{
     if(key.startsWith('m:'))records.set(key.slice(2),values[i]);
     else if(key.startsWith('s:'))muted.set(key.slice(2),true);
+    else if(key==='lastScan')run=values[i];
     else if(key==='chat')history=values[i];
     else if(key==='settings')settings=values[i];
-  });paint();
+  });paint(); if(el('alertPanel').open && !working && scanDue())startScan();
 }
 const report = e => {el('scanInfo').textContent=e.message;};
 window.addEventListener('alert-account',e=>account(e.detail).catch(report));
 if(folderLayoutKey) account(folderLayoutKey).catch(report);
 window.addEventListener('refresh-alert-entry',updateEntry);
-window.addEventListener('open-alerts',()=>{paint();el('alertPanel').showModal();});
+window.addEventListener('open-alerts',()=>{paint();el('alertPanel').showModal();if(scanDue() && memory && !working)startScan();});
 el('closeAlerts').onclick=()=>el('alertPanel').close();
 el('aiAlertsEnabled').onchange=async()=>{
   settings.visible=el('aiAlertsEnabled').checked;updateEntry();
@@ -281,36 +308,49 @@ el('aiAlertsEnabled').onchange=async()=>{
 el('pinAlerts').onchange=()=>{
   settings.pinned=el('pinAlerts').checked;updateEntry();save('settings',settings).catch(report);
 };
-el('stopAlerts').onclick=()=>{paused=true;};
-el('scanAlerts').onclick=async()=>{
-  if(working||scanning||!memory)return;
+el('stopAlerts').onclick=()=>{paused=true;if(run){run.phase='Suspension en cours';showScan();}};
+el('scanAlerts').onclick=startScan;
+async function startScan(){
+  if(working||scanning||!memory){el('scanInfo').textContent='Attendez la fin du chargement ou de l’opération en cours.';return;}
   const g=generation;paused=false;scanning=true;lock(true);
-  el('stopAlerts').hidden=false;el('scanAlerts').disabled=true;
-  let offset=0,more=true, checked=0;
+  el('scanInfo').textContent='';el('stopAlerts').hidden=false;el('scanAlerts').disabled=true;
+  const start=monthStart(), end=Date.now(), key=modelSelect.value || 'embedded';
+  run={start,end,key,model:modelSelect.selectedOptions[0].textContent,phase:'Recherche des messages',found:0,modelCount:0,
+    rules:0,cached:0,skipped:0,current:'',determinate:false};showScan();
+  const messages=new Map();let offset=0,more=true;
   try {
-    while(more&&!paused&&g===generation) {
+    while(more&&!paused&&g===generation){
       const page=await advancedComposer.alertPage(offset);
-      for(const mail of page.messages){
-        if(paused||g!==generation)break;
-        if(!mail.id||records.has(mail.id))continue;
-        const address=(mail.address||'').trim().toLowerCase();
-        if(muted.has(address) || topic(mail.subject)==='ignore')continue;
-        el('scanInfo').textContent='Analyse · '+(mail.subject||'(Sans objet)');
-        const priority=await classify(mail);
-        if(g!==generation)break;
-        const row={id:mail.id,address,sender:mail.sender,subject:mail.subject,date:mail.date,priority,
-          state:priority==='Pour information'?'info':'suggested'};
-        await save('m:'+row.id,row);
-        if(g!==generation)break;
-        records.set(row.id,row);checked++;
-        if(el('alertPanel').open)paint();else updateEntry();
-      }
-      offset+=page.messages.length;more=page.more&&page.messages.length>0;
+      if(g!==generation)return;
+      for(const m of page.messages)if(m.id && inPeriod(m.date,start,end))messages.set(m.id,m);
+      offset+=page.messages.length;
+      if(page.more && !page.messages.length)throw Error('Carbonio a renvoyé une page vide avant la fin de la recherche.');
+      more=page.more;
+      run.found=messages.size;showScan();
     }
-    if(g===generation)el('scanInfo').textContent=(paused?'Analyse suspendue':'Analyse terminée')+' · '+checked+' nouveaux messages évalués.';
-  }catch(e){if(g===generation)report(e);}
-  finally{scanning=false;lock(false);el('stopAlerts').hidden=true;el('scanAlerts').disabled=false;}
-};
+    if(!paused){snapshot=new Set(messages.keys());run.determinate=true;paint();}
+    for(const mail of messages.values()){
+      if(paused||g!==generation)break;
+      const old=records.get(mail.id),address=(mail.address||'').trim().toLowerCase();
+      if(old?.state==='done'||old?.state==='ignored'||muted.has(address)||topic(mail.subject)==='ignore'){run.skipped++;showScan();continue;}
+      if(old?.modelKey===key){run.cached++;showScan();continue;}
+      const cue=key==='embedded' && explicitPriority(mail.subject||'',(mail.content||'').slice(0,850));
+      run.phase=cue?'Classement par règle':'Évaluation par le modèle';run.current=mail.subject||'(Sans objet)';showScan();
+      const priority=cue || await classify(mail);
+      if(g!==generation)return;
+      const row={id:mail.id,address,sender:mail.sender,subject:mail.subject,date:mail.date,priority,modelKey:key,
+        state:priority==='Pour information'?'info':'suggested'};
+      // Keep decisions made while the model was evaluating this message.
+      if(['done','ignored'].includes(records.get(mail.id)?.state)){run.skipped++;continue;}
+      await save('m:'+row.id,row);
+      if(g!==generation)return;
+      records.set(row.id,row);if(cue)run.rules++;else run.modelCount++;
+      if(el('alertPanel').open)paint();else showScan();
+    }
+    if(g===generation){run.phase=paused?'Analyse suspendue':'Analyse terminée';run.current='';run.finished=Date.now();await save('lastScan',run);}
+  }catch(e){if(g===generation){run.phase='Analyse interrompue';report(e);}}
+  finally{scanning=false;lock(false);el('stopAlerts').hidden=true;el('scanAlerts').disabled=false;paint();}
+}
 el('alertChat').onsubmit=async e=>{
   e.preventDefault();
   const question=el('alertQuestion').value.trim(),g=generation;

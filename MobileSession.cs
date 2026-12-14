@@ -22,7 +22,7 @@ internal sealed partial class MobileSession : IDisposable
         return false;
     }
 
-    private const string ClientName = "CarbonioDesktop/0.5.0-preview.9 (Windows)";
+    private const string ClientName = "CarbonioDesktop/0.5.0-preview.10 (Windows)";
     private readonly Uri server;
     public string ServerHost => server.IsDefaultPort ? server.IdnHost : server.Authority;
     private readonly HttpClient http;
@@ -197,7 +197,7 @@ internal sealed partial class MobileSession : IDisposable
     {
         var result = await Soap("Search", new
         {
-            _jsns = "urn:zimbraMail", query = "in:anywhere -in:junk -in:trash -in:drafts -in:sent",
+            _jsns = "urn:zimbraMail", query = "in:anywhere after:-32d",
             types = "message", sortBy = "dateDesc", limit = 30, offset, recip = "0",
             fetch = "all", read = 0, max = 1600, html = 0
         }, token);
