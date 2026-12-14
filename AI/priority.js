@@ -4,7 +4,27 @@ const el = id => document.getElementById(id);
 const modelSelect = el('aiModel');
 const preference = 'carbonio.priority.model.v1';
 const cacheName = 'carbonio-priority-gguf-v1';
-const limit = 1024 ** 3;
+const softLimit = 500_000_000;
+const maxSingleFile = 2 ** 31 - 1;
+const franzKey = 'franz-onnx';
+const franzInstalled = 'carbonio.franz.installed.v1';
+const catalog = {
+  franz: {advice:'Pour les alertes : repère urgences, demandes de réponse et échéances. Le dialogue utilise le petit modèle intégré.'},
+  smol: {url:'https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/resolve/main/SmolLM2-360M-Instruct-Q4_K_M.gguf',advice:'Pour privilégier un petit téléchargement et essayer le dialogue, surtout en anglais.'},
+  qwen: {url:'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf',advice:'Premier essai conseillé pour converser en français et comparer les priorités avec celles du modèle intégré.'},
+  qwenLarge: {url:'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf',advice:'Pour essayer un dialogue plus détaillé sur un PC disposant de mémoire libre. Les réponses peuvent être plus lentes.'},
+  manual: {advice:'Colle le lien d’un GGUF public de conversation en un fichier. Le moteur accepte moins de 2 Gio par fichier ; la mémoire nécessaire dépend aussi du modèle.'}
+};
+function showCatalog() {
+  const key=el('aiCatalog').value;
+  el('aiAdvice').textContent=catalog[key].advice;
+  el('aiManual').hidden=key!=='manual';
+  el('aiRiskRow').hidden=key!=='manual' && key!=='qwenLarge';
+  el('aiRisk').checked=false;
+}
+el('aiCatalog').onchange=showCatalog;
+el('aiUrl').oninput=()=>{el('aiRisk').checked=false;};
+showCatalog();
 let engine, loadedKey, controller, working = false;
 const status = message => { el('aiStatus').textContent = message; };
 
@@ -20,12 +40,13 @@ function modelUrl(value) {
 
 function lock(value) {
   working = value;
-  for (const id of ['aiInstall','aiModel','aiAnalyze']) el(id).disabled = value;
+  for (const id of ['aiInstall','aiModel','aiAnalyze','aiCatalog','aiUrl','aiRisk']) el(id).disabled = value;
 }
 
 async function refreshModels() {
   const cache = await caches.open(cacheName);
   modelSelect.length = 1;
+  if(localStorage.getItem(franzInstalled))modelSelect.add(new Option('Franz · tri des mails',franzKey));
   for (const req of await cache.keys()) {
     modelSelect.add(new Option(decodeURIComponent(new URL(req.url).pathname.split('/').pop()), req.url));
   }
@@ -57,35 +78,38 @@ async function download(url, signal) {
   const response = await fetch(url,{signal, credentials:'omit',referrerPolicy:'no-referrer'});
   if (!response.ok || !response.body) throw Error('Fichier inaccessible sur Hugging Face.');
   const size = Number(response.headers.get('Content-Length'));
-  const reader = response.body.getReader();
-  let total = 0, shown = -1;
-  const chunks = [];
-  try {
-    if (size > limit) throw Error('Choisis un fichier GGUF de 1 Gio maximum.');
-    for (;;) {
-      const {value,done} = await reader.read();
-      if (done) break;
-      total += value.length;
-      if (total > limit) throw Error('Le fichier dépasse 1 Gio.');
-      chunks.push(value);
-      const mib = Math.floor(total/1048576);
-      if (shown !== mib) { status('Téléchargement : '+mib+' Mio'); shown = mib; }
-    }
-  } finally { await reader.cancel().catch(()=>{}); }
-  const blob = new Blob(chunks);
+  function checkSize(bytes) {
+    if(bytes>maxSingleFile)throw Error('Ce fichier atteint la limite de 2 Gio du moteur embarqué.');
+    if(bytes>softLimit && !el('aiRisk').checked)throw Error('Autorise les fichiers de plus de 500 Mo pour continuer.');
+  }
+  try { checkSize(size); } catch(e) { await response.body.cancel(); throw e; }
+  let total=0, shown=-1;
+  const stream=response.body.pipeThrough(new TransformStream({transform(chunk,out) {
+    total+=chunk.length;
+    checkSize(total);
+    const mib=Math.floor(total/1048576);
+    if(shown!==mib){status('Téléchargement : '+mib+' Mio');shown=mib;}
+    out.enqueue(chunk);
+  }}));
+  const blob=await new Response(stream).blob();
   if (await blob.slice(0,4).text() !== 'GGUF') throw Error('Le fichier reçu n’est pas un GGUF.');
   return blob;
 }
 
-el('aiQwen').onclick=()=>{
-  el('aiUrl').value='https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf';
-};
 el('aiInstall').onclick = async () => {
   if (working) return;
   lock(true); controller = new AbortController();
   el('aiCancel').hidden = false;
   try {
-    const url = modelUrl(el('aiUrl').value.trim());
+    const choice=el('aiCatalog').value;
+    if(choice==='franz'){
+      const franz=await import('./franz.js');
+      await franz.install(controller.signal,status);
+      controller.signal.throwIfAborted();
+      localStorage.setItem(franzInstalled,'1');localStorage.setItem(preference,franzKey);
+      await refreshModels();status('Franz est prêt à trier les mails.');return;
+    }
+    const url = modelUrl(catalog[choice].url || el('aiUrl').value.trim());
     const blob = await download(url,controller.signal);
     controller.signal.throwIfAborted();
     el('aiCancel').hidden = true; status('Vérification de la compatibilité…');
@@ -113,6 +137,7 @@ function explicitPriority(subject, body) {
 }
 
 async function classify(mail) {
+    if(modelSelect.value===franzKey)return (await import('./franz.js')).priority(mail);
     const text = (mail.content || '').slice(0,850);
     const cue = modelSelect.value === '' && explicitPriority(mail.subject || '',text);
     if (cue) {
@@ -305,7 +330,7 @@ el('alertChat').onsubmit=async e=>{
       await save('settings',settings);
       answer='Consigne mémorisée : '+question;
     } else if(related.length) {
-      await load(modelSelect.value);
+      await load(modelSelect.value===franzKey?'':modelSelect.value);
       const notes=related.map((r,i)=>'['+(i+1)+'] '+r.subject.slice(0,80)+' · '+r.priority);
       const prompt=JSON.stringify({question,previous:history.slice(-2).map(line=>line.slice(0,160)),suggestions:notes});
       const response=await engine.createChatCompletion([

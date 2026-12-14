@@ -1,4 +1,4 @@
-# Carbonio Desktop 0.5.0-preview.8
+# Carbonio Desktop 0.5.0-preview.9
 
 Prototype Windows. Le contrôle avant envoi signale les destinataires hors du domaine du compte et de ses sous-domaines, les mentions de pièces jointes oubliées, les objets vides et les champs de modèle comme `{{salle}}`. Il se fonde sur les adresses saisies et ne consulte pas les membres des listes.
 
@@ -22,7 +22,7 @@ La fenêtre adopte le favicon régional après association au serveur de la Rég
 
 ## Utilisation
 
-1. Lance `CarbonioDesktop-0.5.0-preview.8.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
+1. Lance `CarbonioDesktop-0.5.0-preview.9.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
 2. Choisis **Connexion par QR**, colle le texte du QR ou sélectionne une image PNG, JPEG ou BMP. Vérifie le serveur et le compte affichés, puis confirme. Si le serveur l’exige, saisis aussi le code de validation en deux étapes.
 3. Depuis la messagerie, ouvre tes dossiers et messages, recherche, rédige ou réponds. Tu peux aussi marquer un message comme lu ou non lu, le déplacer ou le mettre à la corbeille.
 
@@ -56,7 +56,7 @@ Si l’interface ne peut pas démarrer, le programme affiche une erreur de charg
 
 Dans un message ouvert, **Autres actions → Évaluer la priorité** propose une catégorie à partir de l’objet et d’un extrait du texte. Le calcul se fait sur ce PC. Avec le modèle intégré, quelques formulations françaises explicites (échéance immédiate, demande pour la semaine prochaine ou absence de réponse attendue) donnent une suggestion instantanée. Les autres messages passent par le modèle. La suggestion est indicative et ne déplace aucun mail.
 
-SmolLM2‑135M‑Instruct (Hugging Face, Apache 2.0), quantifié en GGUF Q4_K_M par bartowski, est inclus avec wllama 2.3.7 (MIT). Dans **Options → IA locale**, colle le lien Hugging Face d’un fichier GGUF public compatible avec llama.cpp et son modèle de conversation. Le prototype accepte un fichier unique de 1 Gio maximum. Le téléchargement est conservé dans le profil WebView2 du poste. La sélection permet de revenir au modèle intégré. Les poids et le moteur embarqués sont préparés à partir de versions épinglées avec vérification SHA-256.
+SmolLM2‑135M‑Instruct (Hugging Face, Apache 2.0), quantifié en GGUF Q4_K_M par bartowski, est inclus avec wllama 2.3.7 (MIT). Dans **Options → IA locale**, colle le lien Hugging Face d’un fichier GGUF public compatible avec llama.cpp et son modèle de conversation. Le catalogue propose Franz pour le tri local (moteur ONNX) et des modèles GGUF pour le dialogue. Au-delà de 500 Mo, autoriser explicitement le gros fichier. Le moteur GGUF embarqué accepte un fichier de moins de 2 Gio. Le téléchargement est conservé dans le profil WebView2 du poste. La sélection permet de revenir au modèle intégré. Les poids et le moteur embarqués sont préparés à partir de versions épinglées avec vérification SHA-256.
 
 ### Alertes et dialogue
 

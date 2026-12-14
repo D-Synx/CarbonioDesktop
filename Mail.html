@@ -150,8 +150,17 @@
   <section id="aiPane" hidden>
     <label><span><input id="aiAlertsEnabled" type="checkbox" checked> Afficher Alertes IA sous la boîte de réception</span></label>
     <label>Modèle de priorité sur ce PC<select id="aiModel"><option value="">SmolLM2‑135M · intégré</option></select></label>
-    <label>Lien Hugging Face d’un modèle GGUF public, en un fichier<input id="aiUrl" type="url" placeholder="https://huggingface.co/auteur/modèle/blob/main/fichier.gguf"></label>
-    <div><button id="aiQwen">Choisir Qwen2.5‑0.5B</button> <button id="aiInstall">Télécharger et utiliser</button> <button id="aiCancel" hidden>Annuler le téléchargement</button></div>
+    <label>Catalogue de modèles<select id="aiCatalog">
+      <option value="franz">Franz · tri des mails · 135 Mo</option>
+      <option value="smol">SmolLM2‑360M · assistant compact · 270 Mo</option>
+      <option value="qwen">Qwen2.5‑0.5B · multilingue · environ 500 Mo</option>
+      <option value="qwenLarge">Qwen2.5‑1.5B · dialogue · environ 1 Go</option>
+      <option value="manual">Lien personnel Hugging Face</option>
+    </select></label>
+    <p id="aiAdvice"></p>
+    <label id="aiManual" hidden>Lien Hugging Face du fichier GGUF<input id="aiUrl" type="url" placeholder="https://huggingface.co/auteur/modèle/blob/main/fichier.gguf"></label>
+    <label id="aiRiskRow" hidden><span><input id="aiRisk" type="checkbox"> Autoriser un fichier de plus de 500 Mo. Son chargement peut épuiser la mémoire ou ralentir le PC.</span></label>
+    <div><button id="aiInstall">Télécharger et utiliser</button> <button id="aiCancel" hidden>Annuler le téléchargement</button></div>
     <p id="aiStatus" role="status"></p>
   </section>
   <section id="mailPane" hidden><h3>Synchronisation</h3><button id="reloadMail">Actualiser les dossiers et les messages</button><p>Les champs À, Cc et Cci interrogent les contacts et l’annuaire du serveur dès deux caractères.</p></section>

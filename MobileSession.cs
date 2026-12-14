@@ -22,7 +22,7 @@ internal sealed partial class MobileSession : IDisposable
         return false;
     }
 
-    private const string ClientName = "CarbonioDesktop/0.5.0-preview.8 (Windows)";
+    private const string ClientName = "CarbonioDesktop/0.5.0-preview.9 (Windows)";
     private readonly Uri server;
     public string ServerHost => server.IsDefaultPort ? server.IdnHost : server.Authority;
     private readonly HttpClient http;

@@ -41,3 +41,22 @@ for name, (entry, expected) in assets.items():
         temp.unlink()
         raise ValueError(f"SHA-256 incorrect: {name}")
     temp.replace(path)
+
+# Standalone browser builds for the optional ONNX classifier.
+for filename, url, expected in [
+    ("ort.wasm.min.mjs", "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.mjs", "f53ed4792e758e7232f779d479eb8931b97ff3ab2e3b9a33ee00d1251ffdaad6"),
+    ("ort-wasm-simd-threaded.mjs", "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort-wasm-simd-threaded.mjs", "745eb7c0ce6f18a6aa521971b2877babc7ffb27eecb58ab3bc6e5ef4692672e8"),
+    ("ort-wasm-simd-threaded.wasm", "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort-wasm-simd-threaded.wasm", "207d02be4591c156b0a98f024f3d58005b5b04c92274d759fb390338c63559ea"),
+    ("tokenizers.min.mjs", "https://cdn.jsdelivr.net/npm/@huggingface/tokenizers@0.2.0/dist/tokenizers.min.mjs", "258e46332101335ce8d95aed7745b19ac3b46d37f3e159a89cf894c2ea9b1d3a"),
+    ("tokenizers-LICENSE", "https://cdn.jsdelivr.net/npm/@huggingface/tokenizers@0.2.0/LICENSE", "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"),
+]:
+    path = cache / filename
+    if path.exists() and digest(path) == expected:
+        continue
+    temp = path.with_suffix(".partial")
+    with urllib.request.urlopen(url, timeout=90) as response, temp.open("wb") as target:
+        shutil.copyfileobj(response, target)
+    if digest(temp) != expected:
+        temp.unlink()
+        raise ValueError(f"SHA-256 incorrect: {filename}")
+    temp.replace(path)
