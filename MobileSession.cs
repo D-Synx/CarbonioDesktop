@@ -22,7 +22,7 @@ internal sealed partial class MobileSession : IDisposable
         return false;
     }
 
-    private const string ClientName = "CarbonioDesktop/0.5.0-preview.6 (Windows)";
+    private const string ClientName = "CarbonioDesktop/0.5.0-preview.8 (Windows)";
     private readonly Uri server;
     public string ServerHost => server.IsDefaultPort ? server.IdnHost : server.Authority;
     private readonly HttpClient http;
@@ -191,6 +191,25 @@ internal sealed partial class MobileSession : IDisposable
         return account is null
             ? throw new InvalidOperationException("Le serveur n’a pas fourni l’identité du compte connecté.")
             : account;
+    }
+
+    public async Task<object> ReadAlertPage(int offset, CancellationToken token)
+    {
+        var result = await Soap("Search", new
+        {
+            _jsns = "urn:zimbraMail", query = "in:anywhere -in:junk -in:trash -in:drafts -in:sent",
+            types = "message", sortBy = "dateDesc", limit = 30, offset, recip = "0",
+            fetch = "all", read = 0, max = 1600, html = 0
+        }, token);
+        var messages = Items(result, "m").Select(hit => {
+            var sender = GetAddress(hit, "f");
+            var part = BodyParts(hit).FirstOrDefault(p => MediaType(p) == "text/plain");
+            return new { id = Value(hit,"id"), folderId = Value(hit,"l"), sender = sender.Name,
+                address = sender.Email, subject = Text(hit,"su") ?? "", date = Date(hit),
+                content = Text(part,"content") ?? Text(hit,"fr") ?? "" };
+        }).ToArray();
+        return new { messages, more = result.TryGetProperty("more",out var more) &&
+            (more.ValueKind == JsonValueKind.True || more.ToString() == "1") };
     }
 
     public async Task<MailPage> ReadMail(string folder, string filter, int offset, CancellationToken token,

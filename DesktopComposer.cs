@@ -21,6 +21,11 @@ internal sealed partial class DesktopWindow
             if (action is not ("files" or "forgetFiles")) await CheckActiveSession(active,token);
             switch (action)
             {
+                case "alertPage":
+                    int offset = input.GetProperty("offset").GetInt32();
+                    if (offset < 0) throw new FormatException("Page invalide.");
+                    value = await active.ReadAlertPage(offset,token);
+                    break;
                 case "lookup":
                     value = await active.Lookup(Required(input,"query",256),token);
                     break;

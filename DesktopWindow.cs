@@ -13,6 +13,10 @@ internal sealed partial class DesktopWindow : Form
     private const string MailPageUrl = "https://carbonio-desktop.invalid/mail";
     private static readonly Dictionary<string, (string Name, string Type)> EmbeddedAssets = new()
     {
+        ["https://carbonio-desktop.invalid/ai/priority.js"] = ("CarbonioDesktop.AI.priority.js", "text/javascript"),
+        ["https://carbonio-desktop.invalid/ai/runtime.js"] = ("CarbonioDesktop.AI.runtime.js", "text/javascript"),
+        ["https://carbonio-desktop.invalid/ai/wllama.wasm"] = ("CarbonioDesktop.AI.wllama.wasm", "application/wasm"),
+        ["https://carbonio-desktop.invalid/ai/default.gguf"] = ("CarbonioDesktop.AI.default.gguf", "application/octet-stream"),
         ["https://carbonio-desktop.invalid/panes.js"] = ("CarbonioDesktop.PaneLayout.js", "text/javascript"),
         ["https://carbonio-desktop.invalid/composer.js"] = ("CarbonioDesktop.Composer.js", "text/javascript"),
         ["https://carbonio-desktop.invalid/reader.js"] = ("CarbonioDesktop.MessageRenderer.js", "text/javascript"),

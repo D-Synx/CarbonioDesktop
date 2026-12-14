@@ -1,4 +1,4 @@
-# Carbonio Desktop 0.5.0-preview.6
+# Carbonio Desktop 0.5.0-preview.8
 
 Prototype Windows. Le contrôle avant envoi signale les destinataires hors du domaine du compte et de ses sous-domaines, les mentions de pièces jointes oubliées, les objets vides et les champs de modèle comme `{{salle}}`. Il se fonde sur les adresses saisies et ne consulte pas les membres des listes.
 
@@ -22,7 +22,7 @@ La fenêtre adopte le favicon régional après association au serveur de la Rég
 
 ## Utilisation
 
-1. Lance `CarbonioDesktop-0.5.0-preview.6.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
+1. Lance `CarbonioDesktop-0.5.0-preview.8.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
 2. Choisis **Connexion par QR**, colle le texte du QR ou sélectionne une image PNG, JPEG ou BMP. Vérifie le serveur et le compte affichés, puis confirme. Si le serveur l’exige, saisis aussi le code de validation en deux étapes.
 3. Depuis la messagerie, ouvre tes dossiers et messages, recherche, rédige ou réponds. Tu peux aussi marquer un message comme lu ou non lu, le déplacer ou le mettre à la corbeille.
 
@@ -52,11 +52,24 @@ Dans **Options → Signatures**, sélectionne une signature existante ou **Crée
 
 Si l’interface ne peut pas démarrer, le programme affiche une erreur de chargement dans sa fenêtre. **Réessayer** relance le composant web embarqué.
 
+## Priorité locale des mails
+
+Dans un message ouvert, **Autres actions → Évaluer la priorité** propose une catégorie à partir de l’objet et d’un extrait du texte. Le calcul se fait sur ce PC. Avec le modèle intégré, quelques formulations françaises explicites (échéance immédiate, demande pour la semaine prochaine ou absence de réponse attendue) donnent une suggestion instantanée. Les autres messages passent par le modèle. La suggestion est indicative et ne déplace aucun mail.
+
+SmolLM2‑135M‑Instruct (Hugging Face, Apache 2.0), quantifié en GGUF Q4_K_M par bartowski, est inclus avec wllama 2.3.7 (MIT). Dans **Options → IA locale**, colle le lien Hugging Face d’un fichier GGUF public compatible avec llama.cpp et son modèle de conversation. Le prototype accepte un fichier unique de 1 Gio maximum. Le téléchargement est conservé dans le profil WebView2 du poste. La sélection permet de revenir au modèle intégré. Les poids et le moteur embarqués sont préparés à partir de versions épinglées avec vérification SHA-256.
+
+### Alertes et dialogue
+
+Sous la boîte de réception, déplie **Alertes IA** puis ouvre l’assistant. Lance ou suspends l’analyse paginée des messages reçus, sous-dossiers compris. Le client demande au serveur les objets et des extraits de texte, sans marquer les messages comme lus. Il écarte les dossiers Envoyés, Brouillons, Corbeille et Indésirables. Chaque analyse reprend en vérifiant les identifiants déjà mémorisés. Les alertes affichent les 100 premières suggestions actives.
+
+Les choix **Traité**, **Ignorer ce mail**, **Ignorer cet expéditeur** et les consignes « Ignorer le sujet : … » ou « Suivre le sujet : … » sont conservés dans le profil local par serveur et compte. Le dialogue utilise jusqu’à quatre suggestions actives pour répondre à une question. Les douze derniers échanges restent accessibles après redémarrage.
+
 ## Compilation
 
-La compilation nécessite le SDK .NET 10 et un accès à NuGet.
+La compilation nécessite le SDK .NET 10, Python 3 et un accès à NuGet, npm et Hugging Face lors de la première préparation.
 
 ```powershell
+python AI/prepare.py
 dotnet publish CarbonioDesktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -p:EnableCompressionInSingleFile=true
 ```
 

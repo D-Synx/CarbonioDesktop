@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: https:; script-src 'self' 'unsafe-inline'; font-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: https:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: https://huggingface.co https://*.huggingface.co https://*.hf.co; font-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <title>Carbonio Desktop</title>
 <link rel="stylesheet" href="/theme/oxide.css">
 <link rel="stylesheet" href="/theme/mail.css">
@@ -66,10 +66,11 @@
         <div id="recipients" class="recipients" hidden></div>
         <div class="message-tools"><button id="editDraft" hidden>Reprendre le brouillon</button><button id="reply">Répondre</button><button id="replyAll">Répondre à tous</button>
           <details id="moreActions"><summary>Autres actions</summary><div class="actions">
-            <button id="readState"></button><select id="targetFolder" aria-label="Destination"></select>
+            <button id="aiAnalyze" type="button">Évaluer la priorité</button><button id="readState"></button><select id="targetFolder" aria-label="Destination"></select>
             <button id="move">Déplacer</button><button id="trash">Corbeille</button>
           </div></details>
         </div>
+        <p id="aiResult" role="status" hidden></p>
         <button id="showImages" type="button" class="image-action" hidden>Afficher les images externes de ce message</button>
         <p id="imageFailure" class="partial-message" role="status" hidden></p>
         <div id="body" class="body"></div>
@@ -107,6 +108,16 @@
     </section>
   </div>
 </main>
+<dialog id="alertPanel" aria-labelledby="alertHeading">
+  <div class="settings-head"><h2 id="alertHeading">Alertes IA</h2><button id="closeAlerts" aria-label="Fermer">×</button></div>
+  <label><span><input id="pinAlerts" type="checkbox"> Épingler la section Alertes</span></label>
+  <div class="option-actions"><button id="scanAlerts">Analyser les mails reçus</button><button id="stopAlerts" hidden>Suspendre</button></div>
+  <p id="scanInfo" role="status"></p><div id="alertItems"></div>
+  <details><summary>Décisions mémorisées</summary><div id="alertMemory"></div></details>
+  <h3>Dialogue local</h3><div id="alertHistory"></div>
+  <p>Consignes possibles : « Ignorer le sujet : newsletter » ou « Suivre le sujet : devis ».</p>
+  <form id="alertChat"><label>Question sur les alertes<input id="alertQuestion" maxlength="400" required placeholder="Quelles demandes dois-je traiter ?"></label><button>Demander</button></form>
+</dialog>
 <dialog id="openWarning" aria-labelledby="openWarningTitle" aria-describedby="openWarningReason">
   <h2 id="openWarningTitle">Ouvrir ce message potentiellement indésirable ?</h2>
   <p id="openWarningReason"></p>
@@ -124,7 +135,7 @@
   </div>
 </dialog>
 <dialog id="settings" aria-labelledby="settingsTitle"><div class="settings-head"><h2 id="settingsTitle">Options de messagerie</h2><button id="closeOptions" aria-label="Fermer les options">×</button></div>
-  <div class="settings-nav"><button id="sigTab">Signatures</button><button id="groupTab">Listes de diffusion</button><button id="mailTab">Messagerie</button></div>
+  <div class="settings-nav"><button id="sigTab">Signatures</button><button id="groupTab">Listes de diffusion</button><button id="mailTab">Messagerie</button><button id="aiTab">IA locale</button></div>
   <p id="optionStatus" role="status"></p>
   <section id="sigPane"><label>Signatures du compte<select id="sigList"></select></label>
     <div class="signature-fields"><label>Nom<input id="sigName" maxlength="256"></label><label>Format<select id="sigFormat"><option value="plain">Texte simple</option><option value="visual">Mise en forme</option><option value="html">Code HTML</option></select></label></div>
@@ -136,6 +147,13 @@
     <label>Réponses<select id="replyDefault"></select></label></div><button id="saveDefaults">Enregistrer les choix</button>
   </section>
   <section id="groupPane" hidden><h3>Mes listes de diffusion</h3><p>Listes dont tu es membre ou propriétaire sur le serveur.</p><button id="reloadGroups">Recharger depuis Carbonio</button><div id="groups"></div></section>
+  <section id="aiPane" hidden>
+    <label><span><input id="aiAlertsEnabled" type="checkbox" checked> Afficher Alertes IA sous la boîte de réception</span></label>
+    <label>Modèle de priorité sur ce PC<select id="aiModel"><option value="">SmolLM2‑135M · intégré</option></select></label>
+    <label>Lien Hugging Face d’un modèle GGUF public, en un fichier<input id="aiUrl" type="url" placeholder="https://huggingface.co/auteur/modèle/blob/main/fichier.gguf"></label>
+    <div><button id="aiQwen">Choisir Qwen2.5‑0.5B</button> <button id="aiInstall">Télécharger et utiliser</button> <button id="aiCancel" hidden>Annuler le téléchargement</button></div>
+    <p id="aiStatus" role="status"></p>
+  </section>
   <section id="mailPane" hidden><h3>Synchronisation</h3><button id="reloadMail">Actualiser les dossiers et les messages</button><p>Les champs À, Cc et Cci interrogent les contacts et l’annuaire du serveur dès deux caractères.</p></section>
 </dialog>
 <script src="/reader.js"></script>
@@ -283,6 +301,15 @@
       row.className = 'folder-row';
       row.style.paddingInlineStart = Math.min(item.depth || 0,6)*10 + 'px';
       container.append(row);
+      if (item.id === '2' && !document.getElementById('alertEntry')) {
+        const entry = document.createElement('details');
+        entry.id = 'alertEntry';
+        const summary = document.createElement('summary'); summary.textContent='Alertes IA';
+        const open = document.createElement('button'); open.textContent='Ouvrir l’assistant';
+        open.onclick = () => window.dispatchEvent(new Event('open-alerts'));
+        entry.append(summary,open); container.append(entry);
+        window.dispatchEvent(new Event('refresh-alert-entry'));
+      }
       if (parents.has(item.id)) {
         const group = document.createElement('div');
         group.className = 'folder-children';
@@ -453,6 +480,7 @@
   }
   by('showImages').onclick = () => messageReader.loadImages();
   function renderMessage(message) {
+    if (current !== message) by('aiResult').hidden = true;
     current = message;
     for (const row of by('list').children) row.setAttribute('aria-current',String(row.dataset.id === message.id));
     by('empty').hidden = true; by('detail').hidden = false;
@@ -577,6 +605,7 @@
         if (after) {const next = after;after = null;next();}
         break;
       case 'signedOut':
+        window.dispatchEvent(new CustomEvent('alert-account',{detail:''}));
         regional = false; mailOrigin = ''; advancedComposer.reset();
         current = null; closeDraft(); by('list').replaceChildren(); by('filter').value = '';
         by('app').hidden = true; by('signin').hidden = false; by('login').hidden = false;
@@ -587,6 +616,7 @@
         folderOptions.clear();requestedOptions = null;submittedSearch = '';closeCriteria();by('listRange').textContent = '';
         folder = '2'; offset = 0; more = false; current = null; folders = system;
         loadFolderLayout(data.host,data.account);
+        window.dispatchEvent(new CustomEvent('alert-account',{detail:folderLayoutKey}));
         mailOrigin = new URL('https://' + data.host).origin;
         regional = data.host === 'carbonio.cr-reunion.fr';
         by('account').textContent = data.account; notice(data.note);
@@ -616,6 +646,7 @@
 </script>
 <script src="/panes.js"></script>
 <script src="/composer.js"></script>
+<script type="module" src="/ai/priority.js"></script>
 <script>call('ready');</script>
 </body>
 </html>

@@ -418,7 +418,7 @@ const advancedComposer = (() => {
     if (settingsBusy || (dialog.open && !discard())) return;
     if (!dialog.open) dialog.showModal();
     dirty = false;pane = name;status('');
-    for (const p of ['sig','group','mail']) {
+    for (const p of ['sig','group','mail','ai']) {
       by(p+'Pane').hidden = p !== pane;by(p+'Tab').setAttribute('aria-pressed',String(p===pane));
     }
     if (name === 'sig') {
@@ -429,7 +429,7 @@ const advancedComposer = (() => {
     }
   }
   by('options').onclick = by('manageSig').onclick = () => openPane('sig');
-  for (const name of ['sig','group','mail']) by(name+'Tab').onclick = ()=>openPane(name);
+  for (const name of ['sig','group','mail','ai']) by(name+'Tab').onclick = ()=>openPane(name);
   by('reloadGroups').onclick = ()=>openPane('group');
   by('reloadMail').onclick = () => {dialog.close();call('folders');};
   by('sigList').onchange = e => {if (discard()) edit(e.target.value);else e.target.value = editId;};
@@ -463,5 +463,5 @@ const advancedComposer = (() => {
     pending.clear();
     fillSettings('');by('groups').replaceChildren();
   }
-  return {start,close,reset,fetchSignatures};
+  return {start,close,reset,fetchSignatures,alertPage:offset=>rpc('alertPage',{offset})};
 })();

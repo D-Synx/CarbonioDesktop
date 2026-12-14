@@ -601,3 +601,12 @@ dialog hr {width:100%;border:0;border-top:1px solid var(--line)}
 .junk-badge {position:absolute;inset-block-start:-3px;inset-inline-end:-4px;width:17px;height:16px;display:grid;place-items:end center;padding-bottom:1px;background:#b42318;color:white;clip-path:polygon(50% 0,100% 100%,0 100%);font:bold 11px/1 Arial,sans-serif}
 
 #dismissStatus {background:transparent;color:inherit;border:0;font-size:1.25rem;padding:0 .4rem;cursor:pointer}
+#alertEntry {margin-inline-start:1.75rem;color:var(--blue)}
+#alertPanel {width:min(700px,94vw)}
+#alertItems section {padding:.6rem 0;border-bottom:1px solid var(--line);gap:.25rem}
+#alertItems button,#alertMemory button {margin-right:.4rem}
+#alertHistory p {white-space:pre-wrap;overflow-wrap:anywhere}
+
+#alertEntry {padding:.4rem;background:var(--carbonio-gray3)}
+#alertEntry.pinned {position:sticky;top:0;z-index:1}
+#alertEntry summary {cursor:pointer}
