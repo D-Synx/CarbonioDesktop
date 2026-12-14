@@ -7,7 +7,7 @@ namespace CarbonioDesktop;
 
 internal sealed partial class MobileSession : IDisposable
 {
-    private const string ClientName = "CarbonioDesktop/0.5.0-preview.2 (Windows)";
+    private const string ClientName = "CarbonioDesktop/0.5.0-preview.3 (Windows)";
     private readonly Uri server;
     public string ServerHost => server.IsDefaultPort ? server.IdnHost : server.Authority;
     private readonly HttpClient http;
@@ -207,7 +207,7 @@ internal sealed partial class MobileSession : IDisposable
                 continue;
             var sender = GetAddress(message, folder == "5" ? "t" : "f");
             inbox.Add(new InboxMessage(id, sender.Name, sender.Email, Text(message, "su") ?? "(Sans objet)",
-                Text(message, "fr") ?? "", (Text(message, "f") ?? "").Contains('u'), Date(message)));
+                Text(message, "fr") ?? "", (Text(message, "f") ?? "").Contains('u'), Date(message), Value(message,"l")));
         }
 
         bool more = result.TryGetProperty("more", out var hasMore) &&
@@ -322,7 +322,7 @@ internal sealed partial class MobileSession : IDisposable
         return new MailDetail(id, subject, sender.Name, sender.Email,
             reply.Email.Length > 0 ? reply.Email : sender.Email,
             Content("text/plain") ?? Text(message, "fr") ?? "", html, Date(message),
-            (Text(message, "f") ?? "").Contains('u'), recipients, images, partial, attachments, editable && !partial && Value(message,"l") == "6" && Text(message,"rt") is (null or "r") && Value(message,"autoSendTime") is null, Value(message,"origid"), Text(message,"su") ?? "");
+            (Text(message, "f") ?? "").Contains('u'), recipients, images, partial, attachments, editable && !partial && Value(message,"l") == "6" && Text(message,"rt") is (null or "r") && Value(message,"autoSendTime") is null, Value(message,"origid"), Text(message,"su") ?? "", Value(message,"l"));
     }
 
     private static string MediaType(JsonElement part) =>
@@ -519,11 +519,11 @@ internal sealed partial class MobileSession : IDisposable
 }
 
 internal sealed record OtpMethod(string Id, string Label);
-internal sealed record InboxMessage(string Id, string Sender, string Address, string Subject, string Preview, bool Unread, DateTimeOffset? Date);
+internal sealed record InboxMessage(string Id, string Sender, string Address, string Subject, string Preview, bool Unread, DateTimeOffset? Date, string? FolderId);
 internal sealed record MailPage(IReadOnlyList<InboxMessage> Messages, int Offset, bool More);
 internal sealed record MailFolder(string Id, string Name, string? ParentId, string? Unread);
 internal sealed record MailDetail(string Id, string Subject, string Sender, string Address, string ReplyTo,
-    string Content, string? Html, DateTimeOffset? Date, bool Unread, Recipient[] Recipients, List<InlineImage> Images, bool Truncated, List<DraftPart> Attachments, bool EditableDraft, string? OriginalId, string DraftSubject);
+    string Content, string? Html, DateTimeOffset? Date, bool Unread, Recipient[] Recipients, List<InlineImage> Images, bool Truncated, List<DraftPart> Attachments, bool EditableDraft, string? OriginalId, string DraftSubject, string? FolderId);
 internal sealed record DraftPart(string Part, string Name);
 internal sealed record Recipient(string Kind, string Name, string Address);
 internal sealed record InlineImage(string? Cid, string Part, string? Location, bool Standalone);

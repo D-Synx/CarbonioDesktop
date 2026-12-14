@@ -246,17 +246,57 @@
     box.append(svg);
     return box;
   }
+  let collapsedFolders = new Set();
+  let folderLayoutKey = '';
+  function loadFolderLayout(host, account) {
+    folderLayoutKey = JSON.stringify(['folder-layout',host,account]);
+    collapsedFolders = new Set();
+    try {
+      const ids = JSON.parse(localStorage.getItem(folderLayoutKey));
+      if (Array.isArray(ids)) collapsedFolders = new Set(ids.filter(id => typeof id === 'string'));
+    } catch { /* The tree also works without local storage. */ }
+  }
   function renderFolders() {
     showCriteria();
     by('folderTitle').textContent = folders.find(item => item.id === folder)?.name || 'Messages';
     by('folders').replaceChildren();
     by('targetFolder').replaceChildren(new Option('Déplacer vers…',''));
+    const groups = new Map();
+    const parents = new Set(folders.map(item => item.parentId));
     for (const item of folders) {
+      const container = groups.get(item.parentId) || by('folders');
+      const row = document.createElement('div');
+      row.className = 'folder-row';
+      row.style.paddingInlineStart = Math.min(item.depth || 0,6)*10 + 'px';
+      container.append(row);
+      if (parents.has(item.id)) {
+        const group = document.createElement('div');
+        group.className = 'folder-children';
+        group.id = 'folder-children-' + item.id;
+        groups.set(item.id,group);
+        container.append(group);
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'folder-toggle';
+        toggle.setAttribute('aria-controls',group.id);
+        function updateToggle() {
+          group.hidden = collapsedFolders.has(item.id);
+          toggle.setAttribute('aria-expanded',String(!group.hidden));
+          toggle.setAttribute('aria-label',(group.hidden ? 'Déplier ' : 'Replier ') + item.name);
+        }
+        toggle.onclick = () => {
+          if (group.hidden) collapsedFolders.delete(item.id);
+          else collapsedFolders.add(item.id);
+          updateToggle();
+          try { localStorage.setItem(folderLayoutKey,JSON.stringify([...collapsedFolders])); } catch {}
+        };
+        updateToggle();
+        row.append(toggle);
+      }
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'folder';
       button.classList.toggle('has-unread', Number(item.unread) > 0);
-      button.style.paddingLeft = (13 + Math.min(item.depth || 0,4)*10) + 'px';
       button.setAttribute('aria-current',String(item.id === folder));
       const name = document.createElement('span');
       name.className = 'name';
@@ -266,7 +306,7 @@
       count.textContent = Number(item.unread) > 0 ? item.unread : '';
       button.append(folderIcon(item.id),name,count);
       button.onclick = () => chooseFolder(item.id);
-      by('folders').append(button);
+      row.append(button);
       if (item.id !== folder)
         by('targetFolder').append(new Option(item.path || item.name,item.id));
     }
@@ -292,7 +332,7 @@
     for (const item of nodes.values()) if (!nodes.has(item.parentId)) add(item,0,'');
     return ordered;
   }
-  function senderAvatar(name, address) {
+  function senderAvatar(name, address, folderId) {
     const words = (name || address || '').trim().split(/\s+/u).filter(Boolean);
     const initials = [words[0], words.length > 1 ? words.at(-1) : '']
       .map(word => Array.from(word || '')[0] || '').join('').toLocaleUpperCase('fr');
@@ -300,6 +340,16 @@
     avatar.className = 'avatar';
     avatar.setAttribute('aria-hidden','true');
     avatar.textContent = initials || '•';
+    if ((folderId ?? folder) === '4') {
+      avatar.removeAttribute('aria-hidden');
+      avatar.setAttribute('role','img');
+      avatar.setAttribute('aria-label','Message indésirable');
+      avatar.title = 'Message indésirable';
+      const badge = document.createElement('span');
+      badge.className = 'junk-badge';
+      badge.textContent = '!';
+      avatar.append(badge);
+    }
     let hash = 0;
     for (const char of (address || name || '').toLowerCase())
       hash = (Math.imul(hash, 31) + char.codePointAt(0)) >>> 0;
@@ -337,7 +387,7 @@
       if (item.preview) {intro.textContent = '– ' + item.preview; snippet.append(intro);}
       const summary = document.createElement('span'); summary.className = 'summary';
       summary.append(line,snippet);
-      row.append(senderAvatar(item.sender,item.address),summary);
+      row.append(senderAvatar(item.sender,item.address,item.folderId),summary);
       row.onclick = () => {if (!draft) call('open',{id:item.id});};
       by('list').append(row);
     }
@@ -362,7 +412,7 @@
     by('editDraft').hidden = !message.editableDraft;
     by('subject').textContent = message.subject;
     by('subject').title = message.subject;
-    by('senderAvatar').replaceChildren(senderAvatar(message.sender,message.address));
+    by('senderAvatar').replaceChildren(senderAvatar(message.sender,message.address,message.folderId));
     by('sender').textContent = message.sender || message.address || 'Expéditeur inconnu';
     by('senderAddress').textContent = message.address !== message.sender ? message.address : '';
     by('sentDate').textContent = message.date ? date.format(new Date(message.date)) : '';
@@ -489,6 +539,7 @@
       case 'signedIn':
         folderOptions.clear();requestedOptions = null;submittedSearch = '';closeCriteria();by('listRange').textContent = '';
         folder = '2'; offset = 0; more = false; current = null; folders = system;
+        loadFolderLayout(data.host,data.account);
         mailOrigin = new URL('https://' + data.host).origin;
         regional = data.host === 'carbonio.cr-reunion.fr';
         by('account').textContent = data.account; notice(data.note);
