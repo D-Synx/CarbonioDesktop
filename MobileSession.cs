@@ -7,7 +7,22 @@ namespace CarbonioDesktop;
 
 internal sealed partial class MobileSession : IDisposable
 {
-    private const string ClientName = "CarbonioDesktop/0.5.0-preview.3 (Windows)";
+    private static readonly object[] SpamHeaders = [new { n = "X-Spam-Flag" }, new { n = "X-Spam-Status" }];
+
+    private static bool HasSpamWarning(JsonElement message)
+    {
+        foreach (var header in Items(message, "header"))
+        {
+            string? name = Text(header, "n");
+            if (!(string.Equals(name, "X-Spam-Flag", StringComparison.OrdinalIgnoreCase) ||
+                  string.Equals(name, "X-Spam-Status", StringComparison.OrdinalIgnoreCase))) continue;
+            var verdict = Text(header, "_content")?.TrimStart().Split([',', ' ', '\t', '\r', '\n'], 2)[0];
+            if (string.Equals(verdict, "yes", StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
+
+    private const string ClientName = "CarbonioDesktop/0.5.0-preview.4 (Windows)";
     private readonly Uri server;
     public string ServerHost => server.IsDefaultPort ? server.IdnHost : server.Authority;
     private readonly HttpClient http;
@@ -197,7 +212,7 @@ internal sealed partial class MobileSession : IDisposable
         var result = await Soap("Search", new
         {
             _jsns = "urn:zimbraMail", query, types = "message", sortBy,
-            limit = pageSize, offset, recip = "2"
+            limit = pageSize, offset, recip = "2", header = SpamHeaders
         }, token);
         var inbox = new List<InboxMessage>();
         foreach (var message in Items(result, "m"))
@@ -207,7 +222,7 @@ internal sealed partial class MobileSession : IDisposable
                 continue;
             var sender = GetAddress(message, folder == "5" ? "t" : "f");
             inbox.Add(new InboxMessage(id, sender.Name, sender.Email, Text(message, "su") ?? "(Sans objet)",
-                Text(message, "fr") ?? "", (Text(message, "f") ?? "").Contains('u'), Date(message), Value(message,"l")));
+                Text(message, "fr") ?? "", (Text(message, "f") ?? "").Contains('u'), Date(message), Value(message,"l"), HasSpamWarning(message)));
         }
 
         bool more = result.TryGetProperty("more", out var hasMore) &&
@@ -265,7 +280,7 @@ internal sealed partial class MobileSession : IDisposable
     {
         var result = await Soap("GetMsg", new
         {
-            _jsns = "urn:zimbraMail", m = new { id, html = 1, read = 0, max = 393216 }
+            _jsns = "urn:zimbraMail", m = new { id, html = 1, read = 0, max = 393216, header = SpamHeaders }
         }, token);
         var message = Items(result, "m").FirstOrDefault();
         if (message.ValueKind != JsonValueKind.Object)
@@ -322,7 +337,7 @@ internal sealed partial class MobileSession : IDisposable
         return new MailDetail(id, subject, sender.Name, sender.Email,
             reply.Email.Length > 0 ? reply.Email : sender.Email,
             Content("text/plain") ?? Text(message, "fr") ?? "", html, Date(message),
-            (Text(message, "f") ?? "").Contains('u'), recipients, images, partial, attachments, editable && !partial && Value(message,"l") == "6" && Text(message,"rt") is (null or "r") && Value(message,"autoSendTime") is null, Value(message,"origid"), Text(message,"su") ?? "", Value(message,"l"));
+            (Text(message, "f") ?? "").Contains('u'), recipients, images, partial, attachments, editable && !partial && Value(message,"l") == "6" && Text(message,"rt") is (null or "r") && Value(message,"autoSendTime") is null, Value(message,"origid"), Text(message,"su") ?? "", Value(message,"l"), HasSpamWarning(message));
     }
 
     private static string MediaType(JsonElement part) =>
@@ -519,11 +534,11 @@ internal sealed partial class MobileSession : IDisposable
 }
 
 internal sealed record OtpMethod(string Id, string Label);
-internal sealed record InboxMessage(string Id, string Sender, string Address, string Subject, string Preview, bool Unread, DateTimeOffset? Date, string? FolderId);
+internal sealed record InboxMessage(string Id, string Sender, string Address, string Subject, string Preview, bool Unread, DateTimeOffset? Date, string? FolderId, bool SpamWarning);
 internal sealed record MailPage(IReadOnlyList<InboxMessage> Messages, int Offset, bool More);
 internal sealed record MailFolder(string Id, string Name, string? ParentId, string? Unread);
 internal sealed record MailDetail(string Id, string Subject, string Sender, string Address, string ReplyTo,
-    string Content, string? Html, DateTimeOffset? Date, bool Unread, Recipient[] Recipients, List<InlineImage> Images, bool Truncated, List<DraftPart> Attachments, bool EditableDraft, string? OriginalId, string DraftSubject, string? FolderId);
+    string Content, string? Html, DateTimeOffset? Date, bool Unread, Recipient[] Recipients, List<InlineImage> Images, bool Truncated, List<DraftPart> Attachments, bool EditableDraft, string? OriginalId, string DraftSubject, string? FolderId, bool SpamWarning);
 internal sealed record DraftPart(string Part, string Name);
 internal sealed record Recipient(string Kind, string Name, string Address);
 internal sealed record InlineImage(string? Cid, string Part, string? Location, bool Standalone);

@@ -13,13 +13,14 @@
   <section>
     <h1>Carbonio Desktop</h1>
     <p id="loginStatus" role="status">Ouverture de la session…</p>
+    <button id="dismissLoginError" hidden>Fermer le message</button>
     <button id="login" class="primary" hidden>Connexion par QR</button>
     <button id="resume" hidden>Réessayer</button>
   </section>
 </main>
 <main id="app" class="app" hidden>
   <header><div class="app-brand"><img src="/theme/mark.png" alt="Carbonio" width="32" height="32"><small>UI Windows <span>{{APP_VERSION}}</span></small></div><button id="compose" class="primary">Nouveau message</button><form class="search" id="searchForm"><input id="filter" type="search" maxlength="300" aria-label="Rechercher dans le dossier" placeholder="Rechercher"><button>Rechercher</button></form><span id="account" class="account"></span><button id="options">Options</button><button id="logout">Déconnexion</button></header>
-  <div id="status" class="status" role="status" hidden></div>
+  <div id="status" class="status" hidden><span id="statusText" role="status"></span><button id="dismissStatus" aria-label="Fermer le message" title="Fermer le message">×</button></div>
   <div class="columns">
     <nav id="folderPane" aria-label="Dossiers"><h2>Dossiers</h2><div id="folders"></div></nav>
     <div id="folderSplit" class="pane-split" role="separator" aria-orientation="vertical" aria-label="Largeur des dossiers" aria-controls="folderPane" tabindex="0"></div>
@@ -160,10 +161,15 @@
     by('app').setAttribute('aria-busy',String(busy));
   }
   function notice(text, error = false) {
-    by('status').textContent = text || '';
+    by('statusText').textContent = text || '';
     by('status').classList.toggle('error',error);
     by('status').hidden = !text;
   }
+  by('dismissStatus').onclick = () => notice('');
+  by('dismissLoginError').onclick = () => {
+    by('loginStatus').textContent = 'Connecte-toi avec le QR de ton compte Carbonio.';
+    by('dismissLoginError').hidden = true;
+  };
   const folderOptions = new Map();
   const defaultOptions = {criteria:'',sortBy:'dateDesc'};
   const filterForm = by('listOptionsForm');
@@ -332,7 +338,7 @@
     for (const item of nodes.values()) if (!nodes.has(item.parentId)) add(item,0,'');
     return ordered;
   }
-  function senderAvatar(name, address, folderId) {
+  function senderAvatar({sender: name, address, folderId, spamWarning, subject}) {
     const words = (name || address || '').trim().split(/\s+/u).filter(Boolean);
     const initials = [words[0], words.length > 1 ? words.at(-1) : '']
       .map(word => Array.from(word || '')[0] || '').join('').toLocaleUpperCase('fr');
@@ -340,11 +346,14 @@
     avatar.className = 'avatar';
     avatar.setAttribute('aria-hidden','true');
     avatar.textContent = initials || '•';
-    if ((folderId ?? folder) === '4') {
+    const classified = (folderId ?? folder) === '4';
+    const markedSubject = /^\s*(?:\[(?:spam|phishing|pourriel)\]|\*{3,}spam\*{3,})/i.test(subject || '');
+    if (classified || spamWarning || markedSubject) {
+      const label = classified ? 'Message indésirable' : spamWarning ? 'Message potentiellement indésirable (en-tête antispam)' : 'Message à vérifier (marquage dans l’objet)';
       avatar.removeAttribute('aria-hidden');
       avatar.setAttribute('role','img');
-      avatar.setAttribute('aria-label','Message indésirable');
-      avatar.title = 'Message indésirable';
+      avatar.setAttribute('aria-label',label);
+      avatar.title = label;
       const badge = document.createElement('span');
       badge.className = 'junk-badge';
       badge.textContent = '!';
@@ -387,7 +396,7 @@
       if (item.preview) {intro.textContent = '– ' + item.preview; snippet.append(intro);}
       const summary = document.createElement('span'); summary.className = 'summary';
       summary.append(line,snippet);
-      row.append(senderAvatar(item.sender,item.address,item.folderId),summary);
+      row.append(senderAvatar(item),summary);
       row.onclick = () => {if (!draft) call('open',{id:item.id});};
       by('list').append(row);
     }
@@ -412,7 +421,7 @@
     by('editDraft').hidden = !message.editableDraft;
     by('subject').textContent = message.subject;
     by('subject').title = message.subject;
-    by('senderAvatar').replaceChildren(senderAvatar(message.sender,message.address,message.folderId));
+    by('senderAvatar').replaceChildren(senderAvatar(message));
     by('sender').textContent = message.sender || message.address || 'Expéditeur inconnu';
     by('senderAddress').textContent = message.address !== message.sender ? message.address : '';
     by('sentDate').textContent = message.date ? date.format(new Date(message.date)) : '';
@@ -533,7 +542,7 @@
         regional = false; mailOrigin = ''; advancedComposer.reset();
         current = null; closeDraft(); by('list').replaceChildren(); by('filter').value = '';
         by('app').hidden = true; by('signin').hidden = false; by('login').hidden = false;
-        by('resume').hidden = !data.retry;
+        by('resume').hidden = !data.retry; by('dismissLoginError').hidden = !data.status;
         by('loginStatus').textContent = data.status || 'Connecte-toi avec le QR de ton compte Carbonio.';
         break;
       case 'signedIn':
@@ -560,7 +569,7 @@
         if (draft?.draftId) current = null; closeDraft(); notice(data); if (folder === '5' || folder === '6') after = () => readList(0); break;
       case 'error':
         if (by('app').hidden) {
-          by('loginStatus').textContent = data; by('login').hidden = false;
+          by('dismissLoginError').hidden = false; by('loginStatus').textContent = data; by('login').hidden = false;
         } else notice(data,true);
         if (lastAction === 'folders') after = () => readList(0);
         break;

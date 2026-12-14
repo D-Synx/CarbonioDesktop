@@ -416,7 +416,7 @@
   header strong {white-space:nowrap;font-size:17px}
   header .account {margin-left:auto;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   header button {white-space:nowrap}
-  .status {grid-row:2;padding:9px 20px;background:#eef5ff;color:#234271;border-bottom:1px solid var(--line)}
+  .status {display:flex;align-items:center;justify-content:space-between;gap:12px;grid-row:2;padding:9px 20px;background:#eef5ff;color:#234271;border-bottom:1px solid var(--line)}
   .status.error {background:#fff0ee;color:#8c2c24}
   .columns {grid-row:3;display:grid;--split-size:9px;grid-template-rows:minmax(0,1fr);grid-template-columns:var(--folder-width,19%) var(--split-size) var(--list-width,35%) var(--split-size) minmax(0,1fr);min-height:0}
   nav {padding:14px 10px;background:var(--bg);min-width:0;overflow:auto}
@@ -599,3 +599,5 @@ dialog hr {width:100%;border:0;border-top:1px solid var(--line)}
 .folder-toggle[aria-expanded="true"]::before {transform:rotate(45deg)}
 .avatar {position:relative}
 .junk-badge {position:absolute;inset-block-start:-3px;inset-inline-end:-4px;width:17px;height:16px;display:grid;place-items:end center;padding-bottom:1px;background:#b42318;color:white;clip-path:polygon(50% 0,100% 100%,0 100%);font:bold 11px/1 Arial,sans-serif}
+
+#dismissStatus {background:transparent;color:inherit;border:0;font-size:1.25rem;padding:0 .4rem;cursor:pointer}
