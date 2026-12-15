@@ -1,13 +1,40 @@
-# Carbonio Desktop pour Windows — 0.6.0-preview.3
+# Carbonio Desktop pour Windows — 0.6.0-preview.6
 
 Carbonio Desktop est un client de messagerie Windows x64 qui se connecte à un compte Carbonio par QR code. Son assistant local aide à répondre à deux questions : **que dois-je traiter cette semaine, et quels rendez-vous arrivent ensuite ?**
 
-## Télécharger la préversion
+## Télécharger la préversion Windows x64
 
-- [Exécutable Windows x64 signé](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.6.0-preview.3/CarbonioDesktop-0.6.0-preview.3.exe)
-- [Archive ZIP contenant le même exécutable](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.6.0-preview.3/CarbonioDesktop-0.6.0-preview.3.zip)
+- [Exécutable 0.6.0-preview.6](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.6.0-preview.6/CarbonioDesktop-0.6.0-preview.6.exe)
+- [Même version au format ZIP](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.6.0-preview.6/CarbonioDesktop-0.6.0-preview.6.zip)
 
-Le fichier distribué porte une signature Authenticode avec le certificat auto-émis **CodeSign Auto**. Son empreinte SHA-256 est `46ba43be21d2c64b7ea137850e04175c22fd1d9e207b0fa2f1f14b8a35cbcfd4`. Pour la contrôler sous PowerShell, utilisez `Get-FileHash .\CarbonioDesktop-0.6.0-preview.3.exe -Algorithm SHA256`.
+La preview.6 est distribuée sans signature Authenticode. SHA-256 de l’exécutable : `c2186860f06e70ba445c572b2af8096299275ec15664f8018d54142cb0b58271`. La [preview.3 signée](https://github.com/D-Synx/CarbonioDesktop/releases/tag/v0.6.0-preview.3) reste disponible.
+
+## Diagnostiquer une connexion
+
+Depuis l’écran du QR, ouvrez **Journal et diagnostic**, indiquez le nom HTTPS du serveur Carbonio et cliquez sur **Analyser la connexion**. Cet écran est aussi accessible après déconnexion. La sonde peut être lancée avant toute authentification.
+
+| Étape du journal | Comment lire le résultat |
+|---|---|
+| DNS | Comparez les serveurs DNS des interfaces actives et les adresses obtenues pour le nom Carbonio. |
+| TCP direct | Vérifie si le poste peut joindre directement le port du serveur. Un réseau imposant un proxy peut refuser cette sonde même si HTTPS via proxy fonctionne. |
+| HTTPS et service mobile | Le client valide le certificat et interroge `/zx/auth/supported` en utilisant le chemin choisi. Une réponse du service permet ensuite de tester la clé QR. |
+
+Pour comparer deux postes ou deux essais avec et sans WARP, gardez le même serveur et le même mode de proxy. Utilisez **Copier le journal** après chaque essai. Les clés, cookies et codes de validation sont exclus du journal. Les noms de serveurs et les adresses réseau y figurent.
+
+### Tester Cloudflare et restaurer les DNS
+
+1. Dans **Journal et diagnostic**, dépliez **DNS IPv4 de la carte réseau**. Choisissez la carte Wi-Fi ou Ethernet utilisée et relevez ses DNS actuels.
+2. **Utiliser Cloudflare** propose de remplacer les DNS IPv4 de cette carte par `1.1.1.1` et `1.0.0.1`. Confirmez la carte, puis autorisez l’opération dans Windows. Le changement concerne les applications utilisant cette carte. Un serveur accessible par un nom interne peut dépendre des DNS de votre organisation.
+3. Relancez **Analyser la connexion** et comparez les résultats avec le relevé initial.
+4. Pour revenir en arrière, rouvrez la même rubrique depuis le même compte Windows, sélectionnez **la même carte** et cliquez sur **Restaurer les DNS précédents**. Confirmez l’autorisation administrateur. Le client réapplique la liste IPv4 sauvegardée ou le mode automatique DHCP selon la configuration initiale. Vérifiez le message du journal puis actualisez les cartes.
+
+Cette préversion a été compilée pour Windows x64. L’application et la restauration des DNS sur une carte Windows réelle restent à valider.
+
+## Navigation latérale
+
+La barre à gauche des dossiers donne accès à Messagerie, Agenda, Contacts, Listes de diffusion, Chats, Fichiers, Tâches, Recherche et Paramètres. Le compteur de Messagerie indique les messages non lus. Le passage à l’agenda conserve le brouillon en cours. Les touches fléchées parcourent les rubriques.
+
+Contacts recherche les adresses dans l’annuaire du serveur. Fichiers rassemble les pièces jointes et les liens indexés. Chats ouvre le module web Carbonio du serveur dans le navigateur.
 
 ## Premier scan avec l’IA
 
@@ -44,7 +71,7 @@ La fenêtre adopte le favicon régional après association au serveur de la Rég
 
 ## Utilisation
 
-1. Lance `CarbonioDesktop-0.6.0-preview.3.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
+1. Lance `CarbonioDesktop-0.6.0-preview.6.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
 2. Choisis **Connexion par QR**, colle le texte du QR ou sélectionne une image PNG, JPEG ou BMP. Vérifie le serveur et le compte affichés, puis confirme. Si le serveur l’exige, saisis aussi le code de validation en deux étapes.
 3. Depuis la messagerie, ouvre tes dossiers et messages, recherche, rédige ou réponds. Tu peux aussi marquer un message comme lu ou non lu, le déplacer ou le mettre à la corbeille.
 
@@ -54,7 +81,9 @@ Le bouton **Filtres** dans le bandeau du dossier combine les critères Non lus, 
 
 Fais glisser la séparation entre les dossiers et la liste des messages, ou celle entre la liste et la lecture. En rédaction, tu peux aussi ajuster la séparation entre les dossiers et l’éditeur. Les proportions sont mémorisées sur ce poste pour chaque vue. Un double-clic sur une séparation rétablit les largeurs par défaut de la vue. Au clavier, utilise Tab puis les flèches gauche et droite.
 
-Windows chiffre les cookies et la clé mobile du QR avec DPAPI pour le compte Windows courant. Après expiration des cookies, le client utilise la clé mémorisée pour ouvrir une nouvelle session, au démarrage ou à la reprise d’activité. Carbonio peut demander son second facteur. Une panne réseau conserve la clé. **Déconnexion** efface cookies et clé sur ce poste. Une installation mise à jour doit importer le QR une première fois pour mémoriser sa clé.
+Windows chiffre les cookies et la clé mobile du QR avec DPAPI pour le compte Windows courant. Après expiration des cookies, le client utilise la clé mémorisée pour ouvrir une nouvelle session, au démarrage ou à la reprise d’activité. Carbonio peut demander son second facteur. Une panne réseau conserve la clé. Dans la preview.5, **Déconnexion** ferme la session locale et conserve les clés dans le coffre du compte Windows. Les profils sont présentés par compte, serveur et date. **Oublier cette clé** supprime le profil sélectionné. Une ancienne clé encore présente dans la session est reprise au démarrage. Une clé déjà effacée doit être réimportée.
+
+
 
 ## Lecture et rédaction HTML
 
