@@ -7,7 +7,22 @@ namespace CarbonioDesktop;
 
 internal sealed partial class MobileSession : IDisposable
 {
-    private const string ClientName = "CarbonioDesktop/0.4.9 (Windows)";
+    private static readonly object[] SpamHeaders = [new { n = "X-Spam-Flag" }, new { n = "X-Spam-Status" }];
+
+    private static bool HasSpamWarning(JsonElement message)
+    {
+        foreach (var header in Items(message, "header"))
+        {
+            string? name = Text(header, "n");
+            if (!(string.Equals(name, "X-Spam-Flag", StringComparison.OrdinalIgnoreCase) ||
+                  string.Equals(name, "X-Spam-Status", StringComparison.OrdinalIgnoreCase))) continue;
+            var verdict = Text(header, "_content")?.TrimStart().Split([',', ' ', '\t', '\r', '\n'], 2)[0];
+            if (string.Equals(verdict, "yes", StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
+
+    private const string ClientName = "CarbonioDesktop/0.6.0-preview.3 (Windows)";
     private readonly Uri server;
     public string ServerHost => server.IsDefaultPort ? server.IdnHost : server.Authority;
     private readonly HttpClient http;
@@ -16,6 +31,7 @@ internal sealed partial class MobileSession : IDisposable
     private string? account;
     private CookieContainer? cookies;
     private readonly string deviceId;
+    private CarbonioQrCredentials? remembered;
 
     public MobileSession(Uri server) : this(server, new CookieContainer(), Guid.NewGuid().ToString("N"))
     {
@@ -58,7 +74,7 @@ internal sealed partial class MobileSession : IDisposable
             throw new InvalidDataException("Session enregistrée invalide.");
 
         var jar = new CookieContainer();
-        foreach (var item in saved.Cookies)
+        foreach (var item in saved.Cookies.Where(c => c.Expires == DateTime.MinValue || c.Expires.ToUniversalTime() > DateTime.UtcNow))
         {
             var cookie = new Cookie(item.Name, item.Value, item.Path)
             {
@@ -70,7 +86,11 @@ internal sealed partial class MobileSession : IDisposable
             jar.Add(saved.Server, cookie);
         }
 
-        return new MobileSession(saved.Server, jar, saved.Device) { apiVersion = saved.Version };
+        return new MobileSession(saved.Server, jar, saved.Device) {
+            apiVersion = saved.Version,
+            remembered = string.IsNullOrEmpty(saved.Username) || string.IsNullOrEmpty(saved.MobileKey)
+                ? null : new CarbonioQrCredentials(saved.Server, saved.Username, saved.MobileKey)
+        };
     }
 
     public SavedSession? Snapshot()
@@ -82,7 +102,29 @@ internal sealed partial class MobileSession : IDisposable
             .Where(cookie => !cookie.Expired && cookie.Name is ("ZM_AUTH_TOKEN" or "ZX_AUTH_TOKEN"))
             .Select(cookie => new SavedCookie(cookie.Name, cookie.Value, cookie.Path, cookie.Domain, cookie.Expires))
             .ToArray();
-        return entries.Length == 0 ? null : new SavedSession(server, apiVersion, deviceId, entries);
+        return entries.Length == 0 && remembered == null ? null :
+            new SavedSession(server, apiVersion, deviceId, entries, remembered?.Username, remembered?.Password, account);
+    }
+
+    public async Task<string> RestoreAccount(string? expectedAccount,
+        Func<IReadOnlyList<OtpMethod>, CancellationToken, Task> validateOtp, CancellationToken token)
+    {
+        string confirmed;
+        try { confirmed = await VerifyAccount(token); }
+        catch (MailServerException ex) when (ex.Status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            if (remembered == null)
+                throw new InvalidOperationException("La session a expiré. Importe ton QR une fois pour mémoriser sa clé sur ce poste.");
+            var methods = await BeginLogin(remembered, token);
+            if (methods != null) await validateOtp(methods, token);
+            confirmed = await VerifyAccount(token);
+        }
+        if (expectedAccount != null && !string.Equals(expectedAccount, confirmed, StringComparison.OrdinalIgnoreCase))
+        {
+            account = null;
+            throw new InvalidOperationException("Le compte confirmé a changé. Reconnecte-toi avec ton QR.");
+        }
+        return confirmed;
     }
 
     public async Task<IReadOnlyList<OtpMethod>?> BeginLogin(CarbonioQrCredentials credential, CancellationToken token)
@@ -112,6 +154,7 @@ internal sealed partial class MobileSession : IDisposable
         }, token);
         EnsureSuccess(reply, "Le serveur a refusé la connexion avec ce QR");
         using var login = await ReadJson(reply, token);
+        remembered = credential;
 
         if (login.RootElement.TryGetProperty("2FA", out var secondFactor) && secondFactor.ValueKind == JsonValueKind.True)
         {
@@ -150,8 +193,16 @@ internal sealed partial class MobileSession : IDisposable
             : account;
     }
 
+    public async Task<object> ReadAlertPage(string folder, int offset, CancellationToken token)
+    {
+        var page = await ReadMail(folder, "", offset, token, compareJunkSenders: false);
+        return new { messages = page.Messages.Select(m => new {
+            m.Id, m.ConversationId, m.FolderId, m.Subject, m.Sender, m.Address, m.Date, m.SpamWarning, content = m.Preview
+        }), page.More };
+    }
+
     public async Task<MailPage> ReadMail(string folder, string filter, int offset, CancellationToken token,
-        string sortBy = "dateDesc", string criteria = "")
+        string sortBy = "dateDesc", string criteria = "", bool compareJunkSenders = true)
     {
         const int pageSize = 40;
         string query = folder == "2" ? inboxQuery : "inid:\"" + folder + "\"";
@@ -169,7 +220,8 @@ internal sealed partial class MobileSession : IDisposable
         var result = await Soap("Search", new
         {
             _jsns = "urn:zimbraMail", query, types = "message", sortBy,
-            limit = pageSize, offset, recip = "2"
+            // Carbonio only includes requested headers on expanded search hits.
+            limit = pageSize, offset, recip = "2", fetch = "all", read = 0, max = 1, header = SpamHeaders
         }, token);
         var inbox = new List<InboxMessage>();
         foreach (var message in Items(result, "m"))
@@ -179,12 +231,35 @@ internal sealed partial class MobileSession : IDisposable
                 continue;
             var sender = GetAddress(message, folder == "5" ? "t" : "f");
             inbox.Add(new InboxMessage(id, sender.Name, sender.Email, Text(message, "su") ?? "(Sans objet)",
-                Text(message, "fr") ?? "", (Text(message, "f") ?? "").Contains('u'), Date(message)));
+                Text(message, "fr") ?? "", (Text(message, "f") ?? "").Contains('u'), Date(message), Value(message,"l"), HasSpamWarning(message), Value(message,"cid")));
         }
 
         bool more = result.TryGetProperty("more", out var hasMore) &&
             (hasMore.ValueKind == JsonValueKind.True || hasMore.ToString() == "1");
-        return new MailPage(inbox, offset, more);
+        List<JunkSender> junkSenders = [];
+        bool lookupFailed = false;
+        if (compareJunkSenders && folder == "2" && inbox.Count > 0)
+        {
+            try
+            {
+                var junk = await Soap("Search", new
+                {
+                    _jsns = "urn:zimbraMail", query = "inid:\"4\"", types = "message",
+                    sortBy = "dateDesc", limit = 200, recip = "0", read = 0
+                }, token);
+                foreach (var hit in Items(junk, "m"))
+                {
+                    var sender = GetAddress(hit, "f");
+                    junkSenders.Add(new(sender.Name, sender.Email));
+                }
+            }
+            catch (Exception ex) when (!token.IsCancellationRequested &&
+                ex is HttpRequestException or InvalidOperationException or OperationCanceledException or JsonException)
+            {
+                lookupFailed = true;
+            }
+        }
+        return new MailPage(inbox, offset, more, junkSenders, lookupFailed);
     }
 
     public async Task<IReadOnlyList<MailFolder>> ReadFolders(CancellationToken token)
@@ -237,7 +312,7 @@ internal sealed partial class MobileSession : IDisposable
     {
         var result = await Soap("GetMsg", new
         {
-            _jsns = "urn:zimbraMail", m = new { id, html = 1, read = 0, max = 393216 }
+            _jsns = "urn:zimbraMail", m = new { id, html = 1, read = 0, max = 393216, header = SpamHeaders }
         }, token);
         var message = Items(result, "m").FirstOrDefault();
         if (message.ValueKind != JsonValueKind.Object)
@@ -294,7 +369,7 @@ internal sealed partial class MobileSession : IDisposable
         return new MailDetail(id, subject, sender.Name, sender.Email,
             reply.Email.Length > 0 ? reply.Email : sender.Email,
             Content("text/plain") ?? Text(message, "fr") ?? "", html, Date(message),
-            (Text(message, "f") ?? "").Contains('u'), recipients, images, partial, attachments, editable && !partial && Value(message,"l") == "6" && Text(message,"rt") is (null or "r") && Value(message,"autoSendTime") is null, Value(message,"origid"), Text(message,"su") ?? "");
+            (Text(message, "f") ?? "").Contains('u'), recipients, images, partial, attachments, editable && !partial && Value(message,"l") == "6" && Text(message,"rt") is (null or "r") && Value(message,"autoSendTime") is null, Value(message,"origid"), Text(message,"su") ?? "", Value(message,"l"), HasSpamWarning(message));
     }
 
     private static string MediaType(JsonElement part) =>
@@ -387,13 +462,18 @@ internal sealed partial class MobileSession : IDisposable
             Body = new Dictionary<string, T> { [operation + "Request"] = body }
         };
         using var reply = await PostJson(new Uri(server, "/service/soap/" + operation + "Request"), request, token);
+        if (reply.StatusCode == HttpStatusCode.InternalServerError || reply.IsSuccessStatusCode)
+        {
+            using var faultJson = await ReadJson(reply, token);
+            if (faultJson.RootElement.TryGetProperty("Body", out var envelope) &&
+                envelope.TryGetProperty("Fault", out var fault) && fault.TryGetProperty("Detail", out var detail) &&
+                detail.TryGetProperty("Error", out var error) && Text(error,"Code") is ("service.AUTH_REQUIRED" or "service.AUTH_EXPIRED"))
+                throw new MailServerException(HttpStatusCode.Unauthorized,"La session a expiré. Réessaie pour te reconnecter.");
+            if (reply.IsSuccessStatusCode && envelope.ValueKind == JsonValueKind.Object &&
+                envelope.TryGetProperty(operation + "Response", out var success)) return success.Clone();
+        }
         EnsureSuccess(reply, "Carbonio a refusé la demande");
-        using var json = await ReadJson(reply, token);
-        if (!json.RootElement.TryGetProperty("Body", out var response) ||
-            !response.TryGetProperty(operation + "Response", out var result))
-            throw new InvalidOperationException("Carbonio n’a pas confirmé cette opération.");
-
-        return result.Clone();
+        throw new InvalidOperationException("Carbonio n’a pas confirmé cette opération.");
     }
 
     private static IEnumerable<JsonElement> Items(JsonElement element, string property)
@@ -486,11 +566,12 @@ internal sealed partial class MobileSession : IDisposable
 }
 
 internal sealed record OtpMethod(string Id, string Label);
-internal sealed record InboxMessage(string Id, string Sender, string Address, string Subject, string Preview, bool Unread, DateTimeOffset? Date);
-internal sealed record MailPage(IReadOnlyList<InboxMessage> Messages, int Offset, bool More);
+internal sealed record InboxMessage(string Id, string Sender, string Address, string Subject, string Preview, bool Unread, DateTimeOffset? Date, string? FolderId, bool SpamWarning, string? ConversationId=null);
+internal sealed record JunkSender(string Name, string Address);
+internal sealed record MailPage(IReadOnlyList<InboxMessage> Messages, int Offset, bool More, List<JunkSender> JunkSenders, bool LookupFailed);
 internal sealed record MailFolder(string Id, string Name, string? ParentId, string? Unread);
 internal sealed record MailDetail(string Id, string Subject, string Sender, string Address, string ReplyTo,
-    string Content, string? Html, DateTimeOffset? Date, bool Unread, Recipient[] Recipients, List<InlineImage> Images, bool Truncated, List<DraftPart> Attachments, bool EditableDraft, string? OriginalId, string DraftSubject);
+    string Content, string? Html, DateTimeOffset? Date, bool Unread, Recipient[] Recipients, List<InlineImage> Images, bool Truncated, List<DraftPart> Attachments, bool EditableDraft, string? OriginalId, string DraftSubject, string? FolderId, bool SpamWarning);
 internal sealed record DraftPart(string Part, string Name);
 internal sealed record Recipient(string Kind, string Name, string Address);
 internal sealed record InlineImage(string? Cid, string Part, string? Location, bool Standalone);

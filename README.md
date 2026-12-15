@@ -1,6 +1,30 @@
-# Carbonio Desktop 0.4.9
+# Carbonio Desktop pour Windows — 0.6.0-preview.3
 
-Client Windows x64 pour la messagerie Carbonio avec une interface web embarquée. La connexion passe par le service mobile Carbonio. L’interface de messagerie intégrée utilise une présentation inspirée de Carbonio, avec des dossiers, une liste de messages et un volet de lecture.
+Carbonio Desktop est un client de messagerie Windows x64 qui se connecte à un compte Carbonio par QR code. Son assistant local aide à répondre à deux questions : **que dois-je traiter cette semaine, et quels rendez-vous arrivent ensuite ?**
+
+## Télécharger la préversion
+
+- [Exécutable Windows x64 signé](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.6.0-preview.3/CarbonioDesktop-0.6.0-preview.3.exe)
+- [Archive ZIP contenant le même exécutable](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.6.0-preview.3/CarbonioDesktop-0.6.0-preview.3.zip)
+
+Le fichier distribué porte une signature Authenticode avec le certificat auto-émis **CodeSign Auto**. Son empreinte SHA-256 est `46ba43be21d2c64b7ea137850e04175c22fd1d9e207b0fa2f1f14b8a35cbcfd4`. Pour la contrôler sous PowerShell, utilisez `Get-FileHash .\CarbonioDesktop-0.6.0-preview.3.exe -Algorithm SHA256`.
+
+## Premier scan avec l’IA
+
+1. Connectez votre compte, puis ouvrez **Alertes IA** sous la boîte de réception. **Actualiser les priorités** lance le scan manuellement. Les compteurs indiquent combien de mails ont été évalués par le modèle, classés par règle, repris en mémoire ou écartés.
+2. Consultez **Cette semaine**, puis les semaines suivantes. Un mail reçu le 2 décembre pour une visio le 17 apparaît dans la semaine du 14 décembre. Une fois la date passée, il sort des priorités. Un message sans échéance reste visible pendant sa semaine de réception.
+3. Ouvrez **Agenda** depuis le bandeau pour afficher le mois, la semaine ou le jour. Les rendez-vous et visios datés détectés apparaissent automatiquement. Cliquez sur un événement pour modifier la date ou choisir **Retirer de l’agenda**. **Éléments retirés → Rétablir** permet de le récupérer.
+4. Dans **Options → IA locale**, choisissez les dossiers à analyser. Le **mode économe**, actif par défaut, traite un mail à la fois. Vous pouvez aussi désactiver l’actualisation au démarrage.
+
+Le scan relit un mois glissant dans les dossiers inclus. Il peut aussi faire remonter une échéance future trouvée dans un message plus ancien déjà en mémoire. Les réponses d’un même fil sont regroupées dans les priorités. Dans l’agenda, deux créneaux distincts du même fil peuvent apparaître séparément.
+
+## Assistant d’organisation local
+
+Ouvrir **Alertes IA** et scanner le dernier mois. Les événements et visios datés apparaissent dans **Agenda** dès leur détection. La fiche permet de les retirer et **Éléments retirés** de les rétablir. Les priorités regroupent les réponses par conversation. L’agenda distingue le type d’action et le créneau dans chaque fil. Pour les autres actions, vérifier le motif et la date dans **Propositions** avant de valider. Les dates relatives sont interprétées à partir du jour de réception. Une date manquante doit être précisée. La priorité choisie sur une fiche s’applique à toutes les actions du même mail. **Aujourd’hui** rassemble les éléments prévus ou reportés à ce jour. Déplier **À venir** pour voir les suivants. Un report change le jour de réapparition et conserve l’échéance. L’agenda est local, avec export iCalendar individuel.
+
+Dans **Visios**, lire les détails pour récupérer les correspondants et les liens du message, puis saisir le compte-rendu. **Documents** permet d’indexer les mails du scan, puis d’extraire sur demande le contenu d’une pièce jointe. Les fichiers texte UTF-8 et Office Open XML sont lus localement. Les PDF (20 premières pages) et images utilisent l’OCR de Windows dans une langue installée. Limites de 12 Mio par pièce et 120 000 caractères conservés. Les liens sont inventoriés sans visiter leurs destinations.
+
+**Recherche** réunit mails, actions, documents et comptes-rendus indexés. La recherche sémantique compare localement les vecteurs du début des contenus avec le modèle intégré et retient jusqu’à 20 correspondances. **Résumé IA** et **Proposer une réponse** utilisent le modèle de dialogue disponible. Relire le brouillon dans le rédacteur avant envoi. Le journal est propre au compte.
 
 ## Apparence de la messagerie régionale
 
@@ -20,7 +44,7 @@ La fenêtre adopte le favicon régional après association au serveur de la Rég
 
 ## Utilisation
 
-1. Lance `CarbonioDesktop-0.4.9.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
+1. Lance `CarbonioDesktop-0.6.0-preview.3.exe` sur un poste Windows 11 x64 équipé du runtime Microsoft Edge WebView2.
 2. Choisis **Connexion par QR**, colle le texte du QR ou sélectionne une image PNG, JPEG ou BMP. Vérifie le serveur et le compte affichés, puis confirme. Si le serveur l’exige, saisis aussi le code de validation en deux étapes.
 3. Depuis la messagerie, ouvre tes dossiers et messages, recherche, rédige ou réponds. Tu peux aussi marquer un message comme lu ou non lu, le déplacer ou le mettre à la corbeille.
 
@@ -30,7 +54,7 @@ Le bouton **Filtres** dans le bandeau du dossier combine les critères Non lus, 
 
 Fais glisser la séparation entre les dossiers et la liste des messages, ou celle entre la liste et la lecture. En rédaction, tu peux aussi ajuster la séparation entre les dossiers et l’éditeur. Les proportions sont mémorisées sur ce poste pour chaque vue. Un double-clic sur une séparation rétablit les largeurs par défaut de la vue. Au clavier, utilise Tab puis les flèches gauche et droite.
 
-Windows protège les cookies de la session sur le poste, pour ton compte Windows. Le client vérifie la session auprès de Carbonio au prochain démarrage et redemande le QR si elle a expiré. Le QR et son mot de passe ne sont pas conservés. Le bouton **Déconnexion** efface la session locale et revient à la connexion par QR.
+Windows chiffre les cookies et la clé mobile du QR avec DPAPI pour le compte Windows courant. Après expiration des cookies, le client utilise la clé mémorisée pour ouvrir une nouvelle session, au démarrage ou à la reprise d’activité. Carbonio peut demander son second facteur. Une panne réseau conserve la clé. **Déconnexion** efface cookies et clé sur ce poste. Une installation mise à jour doit importer le QR une première fois pour mémoriser sa clé.
 
 ## Lecture et rédaction HTML
 
@@ -50,11 +74,30 @@ Dans **Options → Signatures**, sélectionne une signature existante ou **Crée
 
 Si l’interface ne peut pas démarrer, le programme affiche une erreur de chargement dans sa fenêtre. **Réessayer** relance le composant web embarqué.
 
+## Priorité locale des mails
+
+Dans un message ouvert, **Autres actions → Évaluer la priorité** propose une catégorie à partir de l’objet et d’un extrait du texte. Le calcul se fait sur ce PC. Avec le modèle intégré, quelques formulations françaises explicites (échéance immédiate, demande pour la semaine prochaine ou absence de réponse attendue) donnent une suggestion instantanée. Les autres messages passent par le modèle. La suggestion est indicative et ne déplace aucun mail.
+
+SmolLM2‑135M‑Instruct (Hugging Face, Apache 2.0), quantifié en GGUF Q4_K_M par bartowski, est inclus avec wllama 2.3.7 (MIT). Dans **Options → IA locale**, colle le lien Hugging Face d’un fichier GGUF public compatible avec llama.cpp et son modèle de conversation. Le catalogue propose Franz pour le tri local (moteur ONNX) et des modèles GGUF pour le dialogue. Au-delà de 500 Mo, autoriser explicitement le gros fichier. Le moteur GGUF embarqué accepte un fichier de moins de 2 Gio. Le téléchargement est conservé dans le profil WebView2 du poste. La sélection permet de revenir au modèle intégré. Les poids et le moteur embarqués sont préparés à partir de versions épinglées avec vérification SHA-256.
+
+Le **Mode économe pour le scan** est activé par défaut dans **Options → IA locale**. Il traite un seul mail à la fois avec des pauses. Décoché, le scan peut évaluer deux mails en parallèle avec un GGUF ou jusqu’à quatre avec Franz, selon le nombre de processeurs logiques disponibles. Le réglage est conservé sur le PC et prend effet au prochain lot en cours de scan. Le panneau peut être fermé pendant le traitement.
+
+### Dossiers et mini-guide
+
+Dans **Options → IA locale → Choisir les dossiers analysés**, chaque compte retrouve sa propre arborescence. Un dossier peut hériter de son parent, utiliser le classement automatique, recevoir un niveau fixe (Haut, Moyen, Bas) ou être exclu. Une règle explicite du sous-dossier prend le dessus. Les anciens résultats sans dossier identifié sont masqués lorsqu’une règle est configurée, puis identifiés au prochain scan. Le **Mini-guide** explique les trois niveaux et le suivi d’une demande.
+
+### Alertes et dialogue
+
+Sous la boîte de réception, déplie **Alertes IA** puis ouvre l’assistant. Le scan couvre le dernier mois calendaire glissant dans tous les dossiers. Il démarre après connexion et chargement des dossiers si une actualisation est due et si l’option de démarrage est active, et peut être relancé ou suspendu. Le client lit les objets et des extraits de texte sans marquer les messages comme lus. Le panneau affiche la recherche, la progression, les évaluations du modèle, les règles, les résultats en mémoire et les exclusions. Le scan utilise la liste de chaque dossier et indique les dossiers refusés en cas de résultat partiel. Les résultats sont regroupés par semaine d’action puis par priorité (Haut, Moyen, Bas), avec pagination au-delà de 100 messages. Les décisions manuelles restent prioritaires lors d’un changement de modèle.
+
+Les choix **Traité**, **Ignorer ce mail**, **Ignorer cet expéditeur** et les consignes « Ignorer le sujet : … » ou « Suivre le sujet : … » sont conservés dans le profil local par serveur et compte. Le dialogue utilise jusqu’à quatre suggestions actives pour répondre à une question. Les douze derniers échanges restent accessibles après redémarrage. « Supprimer la demande » efface la question et sa réponse du dialogue local. Les consignes mémorisées peuvent être retirées dans « Décisions mémorisées ».
+
 ## Compilation
 
-La compilation nécessite le SDK .NET 10 et un accès à NuGet.
+La compilation nécessite le SDK .NET 10, Python 3 et un accès à NuGet, npm et Hugging Face lors de la première préparation.
 
 ```powershell
+python AI/prepare.py
 dotnet publish CarbonioDesktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -p:EnableCompressionInSingleFile=true
 ```
 

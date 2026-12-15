@@ -13,6 +13,16 @@ internal sealed partial class DesktopWindow : Form
     private const string MailPageUrl = "https://carbonio-desktop.invalid/mail";
     private static readonly Dictionary<string, (string Name, string Type)> EmbeddedAssets = new()
     {
+        ["https://carbonio-desktop.invalid/ai/ort.wasm.min.mjs"] = ("CarbonioDesktop.AI.ort.wasm.min.mjs", "text/javascript"),
+        ["https://carbonio-desktop.invalid/ai/ort-wasm-simd-threaded.mjs"] = ("CarbonioDesktop.AI.ort-wasm-simd-threaded.mjs", "text/javascript"),
+        ["https://carbonio-desktop.invalid/ai/ort-wasm-simd-threaded.wasm"] = ("CarbonioDesktop.AI.ort-wasm-simd-threaded.wasm", "application/wasm"),
+        ["https://carbonio-desktop.invalid/ai/tokenizers.min.mjs"] = ("CarbonioDesktop.AI.tokenizers.min.mjs", "text/javascript"),
+        ["https://carbonio-desktop.invalid/ai/franz.js"] = ("CarbonioDesktop.AI.franz.js", "text/javascript"),
+        ["https://carbonio-desktop.invalid/ai/planner.js"] = ("CarbonioDesktop.AI.planner.js", "text/javascript"),
+        ["https://carbonio-desktop.invalid/ai/priority.js"] = ("CarbonioDesktop.AI.priority.js", "text/javascript"),
+        ["https://carbonio-desktop.invalid/ai/runtime.js"] = ("CarbonioDesktop.AI.runtime.js", "text/javascript"),
+        ["https://carbonio-desktop.invalid/ai/wllama.wasm"] = ("CarbonioDesktop.AI.wllama.wasm", "application/wasm"),
+        ["https://carbonio-desktop.invalid/ai/default.gguf"] = ("CarbonioDesktop.AI.default.gguf", "application/octet-stream"),
         ["https://carbonio-desktop.invalid/panes.js"] = ("CarbonioDesktop.PaneLayout.js", "text/javascript"),
         ["https://carbonio-desktop.invalid/composer.js"] = ("CarbonioDesktop.Composer.js", "text/javascript"),
         ["https://carbonio-desktop.invalid/reader.js"] = ("CarbonioDesktop.MessageRenderer.js", "text/javascript"),
@@ -33,6 +43,8 @@ internal sealed partial class DesktopWindow : Form
     private MailDetail? openMessage;
     private MobileSession? session;
     private string? accountName;
+    private readonly SemaphoreSlim verification = new(1,1);
+    private DateTime verifyAfter;
     private bool loading;
     private bool ready;
     private bool busy;
@@ -111,7 +123,7 @@ internal sealed partial class DesktopWindow : Form
                 ?? throw new InvalidOperationException("Interface embarquée introuvable.");
             using var reader = new StreamReader(stream);
             string page = await reader.ReadToEndAsync(token);
-            string version = typeof(DesktopWindow).Assembly.GetName().Version!.ToString(3);
+            string version = Application.ProductVersion.Split('+')[0];
             byte[] html = System.Text.Encoding.UTF8.GetBytes(page.Replace("{{APP_VERSION}}", version, StringComparison.Ordinal));
 
             var environment = await CoreWebView2Environment.CreateAsync(
@@ -275,6 +287,8 @@ internal sealed partial class DesktopWindow : Form
             var input = message.RootElement;
             string action = Required(input, "action", 40);
             var token = lifetime.Token;
+            if (session is { } active && action is not ("logout" or "ready" or "login" or "resume"))
+                await CheckActiveSession(active, token);
             switch (action)
             {
                 case "ready" when !ready:
@@ -348,6 +362,7 @@ internal sealed partial class DesktopWindow : Form
                                    OperationCanceledException or IOException or UnauthorizedAccessException or
                                    CryptographicException or FormatException or ArgumentException)
         {
+            if (ex is MailServerException { Status: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden }) verifyAfter = DateTime.MinValue;
             if (!IsDisposed)
                 Post("error", ex is InvalidOperationException or FormatException ? ex.Message :
                     "Impossible de terminer l’opération. Vérifie ta connexion et réessaie.");
@@ -383,19 +398,18 @@ internal sealed partial class DesktopWindow : Form
         var candidate = MobileSession.Resume(saved);
         try
         {
-            string account = await candidate.VerifyAccount(token);
+            string account = await candidate.RestoreAccount(saved.Account, (methods, ct) => ValidateOtp(candidate,methods,ct), token);
             Activate(candidate, account);
         }
         catch (MailServerException ex) when (ex.Status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
-            SessionStore.Clear();
-            Post("signedOut", new { status = "La session a expiré. Importe à nouveau ton QR." });
+            Post("signedOut", new { status = "Carbonio a refusé la reconnexion. Réessaie ou importe un nouveau QR si la clé a été révoquée.", retry = true });
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or InvalidOperationException)
         {
             Post("signedOut", new
             {
-                status = "Impossible de reprendre la session. Réessaie lorsque le serveur est accessible.",
+                status = ex is InvalidOperationException ? ex.Message : "Impossible de reprendre la session. Réessaie lorsque le serveur est accessible.",
                 retry = true
             });
         }
@@ -416,7 +430,7 @@ internal sealed partial class DesktopWindow : Form
             credential = dialog.Credentials;
         }
         if (credential is null || MessageBox.Show(this,
-                $"Ouvrir une session pour {credential.Username} sur {credential.Server.Authority} ?",
+                $"Ouvrir une session pour {credential.Username} sur {credential.Server.Authority} et mémoriser sa clé mobile pour ton compte Windows sur ce poste ?",
                 "Confirmer le serveur Carbonio", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK)
             return;
 
@@ -425,15 +439,7 @@ internal sealed partial class DesktopWindow : Form
         {
             var methods = await candidate.BeginLogin(credential, token);
             credential = null;
-            if (methods is not null)
-            {
-                if (IsDisposed)
-                    return;
-                using var otp = new OtpDialog(methods);
-                if (otp.ShowDialog(this) != DialogResult.OK)
-                    return;
-                await candidate.CompleteSecondFactor(otp.Method, otp.Code, token);
-            }
+            if (methods != null) await ValidateOtp(candidate, methods, token);
 
             var account = await candidate.VerifyAccount(token);
             Activate(candidate, account);
@@ -445,6 +451,30 @@ internal sealed partial class DesktopWindow : Form
         }
     }
 
+    private async Task ValidateOtp(MobileSession active, IReadOnlyList<OtpMethod> methods, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        using var otp = new OtpDialog(methods);
+        if (otp.ShowDialog(this) != DialogResult.OK)
+            throw new InvalidOperationException("Validation annulée. Tu peux réessayer la connexion.");
+        await active.CompleteSecondFactor(otp.Method, otp.Code, token);
+    }
+
+    private async Task CheckActiveSession(MobileSession active, CancellationToken token)
+    {
+        await verification.WaitAsync(token);
+        try
+        {
+            if (active != session) throw new InvalidOperationException("La session a changé.");
+            if (DateTime.UtcNow < verifyAfter) return;
+            await active.RestoreAccount(accountName, (methods,ct) => ValidateOtp(active,methods,ct), token);
+            if (active != session || IsDisposed) throw new OperationCanceledException(token);
+            if (active.Snapshot() is { } saved) SessionStore.Save(saved);
+            verifyAfter = DateTime.UtcNow.AddMinutes(5);
+        }
+        finally { verification.Release(); }
+    }
+
     private void Activate(MobileSession connected, string account)
     {
         if (IsDisposed)
@@ -454,6 +484,7 @@ internal sealed partial class DesktopWindow : Form
         }
         session?.Dispose();
         session = connected;
+        verifyAfter = DateTime.UtcNow.AddMinutes(5);
         Icon = connected.ServerHost == "carbonio.cr-reunion.fr" ? regionIcon ?? defaultIcon : defaultIcon;
         accountName = account;
         string? note = null;

@@ -17,8 +17,27 @@ internal sealed partial class DesktopWindow
         {
             if (active == null) throw new InvalidOperationException("La session est fermée.");
             var token = lifetime.Token;
-            switch (Required(input,"action",40))
+            var action = Required(input,"action",40);
+            if (action is not ("files" or "forgetFiles")) await CheckActiveSession(active,token);
+            switch (action)
             {
+                case "calendarFile":
+                    var calendar = Required(input,"calendar",32000);
+                    using (var picker = new SaveFileDialog { Filter = "Agenda iCalendar (*.ics)|*.ics", FileName = "evenement.ics" })
+                        if (picker.ShowDialog(this) == DialogResult.OK)
+                            await File.WriteAllTextAsync(picker.FileName,calendar,token);
+                    break;
+                case "planDetail":
+                    value = await active.OpenMail(Id(input,"id"),token);
+                    break;
+                case "indexPart":
+                    value = await active.IndexPart(Id(input,"id"), Required(input,"part",64), Required(input,"name",512),token);
+                    break;
+                case "alertPage":
+                    int offset = input.GetProperty("offset").GetInt32();
+                    if (offset < 0) throw new FormatException("Page invalide.");
+                    value = await active.ReadAlertPage(Id(input,"folder"),offset,token);
+                    break;
                 case "lookup":
                     value = await active.Lookup(Required(input,"query",256),token);
                     break;
@@ -60,6 +79,7 @@ internal sealed partial class DesktopWindow
         catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or JsonException or InvalidOperationException or
             OperationCanceledException or IOException or UnauthorizedAccessException or FormatException or ArgumentException)
         {
+            if (ex is MailServerException { Status: System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden }) verifyAfter = DateTime.MinValue;
             error = ex is InvalidOperationException or FormatException ? ex.Message : "Impossible de joindre Carbonio. Réessaie.";
         }
         if (!IsDisposed && ReferenceEquals(active,session) && ReferenceEquals(view,browser))

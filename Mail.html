@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: https:; script-src 'self' 'unsafe-inline'; font-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: https:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: https://huggingface.co https://*.huggingface.co https://*.hf.co; font-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <title>Carbonio Desktop</title>
 <link rel="stylesheet" href="/theme/oxide.css">
 <link rel="stylesheet" href="/theme/mail.css">
@@ -13,13 +13,14 @@
   <section>
     <h1>Carbonio Desktop</h1>
     <p id="loginStatus" role="status">Ouverture de la session…</p>
+    <button id="dismissLoginError" hidden>Fermer le message</button>
     <button id="login" class="primary" hidden>Connexion par QR</button>
     <button id="resume" hidden>Réessayer</button>
   </section>
 </main>
 <main id="app" class="app" hidden>
-  <header><div class="app-brand"><img src="/theme/mark.png" alt="Carbonio" width="32" height="32"><small>UI Windows <span>{{APP_VERSION}}</span></small></div><button id="compose" class="primary">Nouveau message</button><form class="search" id="searchForm"><input id="filter" type="search" maxlength="300" aria-label="Rechercher dans le dossier" placeholder="Rechercher"><button>Rechercher</button></form><span id="account" class="account"></span><button id="options">Options</button><button id="logout">Déconnexion</button></header>
-  <div id="status" class="status" role="status" hidden></div>
+  <header><div class="app-brand"><img src="/theme/mark.png" alt="Carbonio" width="32" height="32"><small>UI Windows <span>{{APP_VERSION}}</span></small></div><button id="compose" class="primary">Nouveau message</button><button id="openAgenda">Agenda</button><form class="search" id="searchForm"><input id="filter" type="search" maxlength="300" aria-label="Rechercher dans le dossier" placeholder="Rechercher"><button>Rechercher</button></form><span id="account" class="account"></span><button id="options">Options</button><button id="logout">Déconnexion</button></header>
+  <div id="status" class="status" hidden><span id="statusText" role="status"></span><button id="dismissStatus" aria-label="Fermer le message" title="Fermer le message">×</button></div>
   <div class="columns">
     <nav id="folderPane" aria-label="Dossiers"><h2>Dossiers</h2><div id="folders"></div></nav>
     <div id="folderSplit" class="pane-split" role="separator" aria-orientation="vertical" aria-label="Largeur des dossiers" aria-controls="folderPane" tabindex="0"></div>
@@ -65,10 +66,11 @@
         <div id="recipients" class="recipients" hidden></div>
         <div class="message-tools"><button id="editDraft" hidden>Reprendre le brouillon</button><button id="reply">Répondre</button><button id="replyAll">Répondre à tous</button>
           <details id="moreActions"><summary>Autres actions</summary><div class="actions">
-            <button id="readState"></button><select id="targetFolder" aria-label="Destination"></select>
+            <button id="aiAnalyze" type="button">Évaluer la priorité</button><button id="readState"></button><select id="targetFolder" aria-label="Destination"></select>
             <button id="move">Déplacer</button><button id="trash">Corbeille</button>
           </div></details>
         </div>
+        <p id="aiResult" role="status" hidden></p>
         <button id="showImages" type="button" class="image-action" hidden>Afficher les images externes de ce message</button>
         <p id="imageFailure" class="partial-message" role="status" hidden></p>
         <div id="body" class="body"></div>
@@ -106,8 +108,62 @@
     </section>
   </div>
 </main>
+<dialog id="alertPanel" aria-labelledby="alertHeading">
+  <div class="settings-head"><h2 id="alertHeading">Alertes IA</h2><button id="closeAlerts" aria-label="Fermer">×</button></div>
+  <nav class="alert-nav" aria-label="Vues des alertes"><button data-alert-view="results" aria-pressed="true">Vue d’ensemble</button><button data-alert-view="agenda">Agenda</button><button data-alert-view="today">Aujourd’hui</button><button data-alert-view="plan">Propositions</button><button data-alert-view="meets">Visios</button><button data-alert-view="docs">Documents</button><button data-alert-view="search">Recherche</button><button data-alert-view="log">Journal</button><button data-alert-view="scope" aria-pressed="false">Dossiers et priorités</button><button data-alert-view="guide" aria-pressed="false">Mini-guide</button></nav>
+  <div id="alert-results" class="alert-layout"><div class="alert-main">
+  <div class="option-actions"><button id="scanAlerts">Actualiser les priorités</button><button id="stopAlerts" hidden>Suspendre</button></div>
+  <section id="scanBoard" aria-label="Suivi du scan">
+    <strong id="scanPhase">Prêt à scanner</strong><small id="scanPeriod"></small>
+    <progress id="scanProgress" aria-label="Avancement du scan" value="0" max="1"></progress>
+    <span id="scanCounts"></span><small id="scanCurrent"></small>
+  </section>
+  <p id="scanInfo" role="status"></p><div id="alertItems"></div>
+  <details><summary>Décisions mémorisées</summary><div id="alertMemory"></div></details>
+  </div><aside class="alert-aside"><h3>Dialogue local</h3><div id="alertHistory"></div>
+  <p>Consignes possibles : « Ignorer le sujet : newsletter » ou « Suivre le sujet : devis ».</p>
+  <form id="alertChat"><label>Question sur les alertes<input id="alertQuestion" maxlength="400" required placeholder="Quelles demandes dois-je traiter ?"></label><button>Demander</button></form>
+  </aside></div>
+<section id="alert-agenda" class="alert-page plan-page" hidden></section>
+<section id="alert-today" class="alert-page plan-page" hidden></section>
+<section id="alert-plan" class="alert-page plan-page" hidden></section>
+<section id="alert-meets" class="alert-page plan-page" hidden></section>
+<section id="alert-docs" class="alert-page plan-page" hidden></section>
+<section id="alert-search" class="alert-page plan-page" hidden></section>
+<section id="alert-log" class="alert-page plan-page" hidden></section>
+  <div id="alert-scope" class="alert-page" hidden><h3>Dossiers et priorités</h3>
+    <p>Choisissez les dossiers à analyser. Les sous-dossiers héritent du réglage de leur parent jusqu’à ce que vous leur attribuiez leur propre règle.</p>
+    <label class="alert-pin"><input id="pinAlerts" type="checkbox"> Épingler Alertes IA dans la barre des dossiers</label>
+    <div id="alertFolderList"></div><p id="folderRuleStatus" role="status"></p>
+  </div>
+  <div id="alert-guide" class="alert-page" hidden><h3>Comprendre le classement</h3>
+    <dl class="alert-legend"><dt>Haut</dt><dd>À traiter aujourd’hui. Exemple : une panne bloque un cours qui commence ce matin.</dd>
+    <dt>Moyen</dt><dd>Une action est attendue. Exemple : confirmer le matériel de visioconférence pour jeudi.</dd>
+    <dt>Bas</dt><dd>Pour information. Exemple : un bulletin qui ne demande aucune réponse.</dd></dl>
+    <h3>Du mail à l’agenda</h3><ol><li>Les événements et visios datés du scan apparaissent directement dans Agenda. Ouvrez leur fiche pour les retirer. Éléments retirés permet de les rétablir. Les autres actions se valident dans Propositions.</li><li>Ouvrez Aujourd’hui pour les actions dues ou en retard et À venir pour les dates suivantes. Reporter permet de choisir quand revoir l’action.</li><li>Dans Documents, indexez les mails puis choisissez les pièces à lire en texte ou par OCR. La recherche sémantique utilise le début des contenus indexés.</li></ol><h3>Adapter le scan à votre boîte</h3><ol>
+    <li>Dans « Dossiers et priorités », laissez « Automatique » pour que l’IA évalue les mails, choisissez un niveau fixe ou sélectionnez « Exclure du scan ».</li>
+    <li>Dans « Vue d’ensemble », lancez « Actualiser les priorités ». Le scan conserve les anciens mails liés à une action à venir. Les mails récents sans date restent visibles pendant leur semaine de réception. Les compteurs distinguent les évaluations du modèle, les règles et les résultats en mémoire.</li>
+    <li>Marquez un mail « Traité » pour le retirer du suivi. Les décisions peuvent être rétablies sous « Décisions mémorisées ».</li></ol>
+  </div>
+</dialog>
+<dialog id="openWarning" aria-labelledby="openWarningTitle" aria-describedby="openWarningReason">
+  <h2 id="openWarningTitle">Ouvrir ce message potentiellement indésirable ?</h2>
+  <p id="openWarningReason"></p>
+  <div class="composer-actions">
+    <button id="cancelOpen" type="button" class="primary" autofocus>Annuler</button>
+    <button id="confirmOpen" type="button">Ouvrir quand même</button>
+  </div>
+</dialog>
+<dialog id="sendReview" aria-labelledby="reviewTitle">
+  <h2 id="reviewTitle">Avant l’envoi</h2>
+  <ul id="reviewItems"></ul>
+  <div class="composer-actions">
+    <button id="reviewBack" type="button" class="primary" autofocus>Revoir le message</button>
+    <button id="reviewSend" type="button">Envoyer quand même</button>
+  </div>
+</dialog>
 <dialog id="settings" aria-labelledby="settingsTitle"><div class="settings-head"><h2 id="settingsTitle">Options de messagerie</h2><button id="closeOptions" aria-label="Fermer les options">×</button></div>
-  <div class="settings-nav"><button id="sigTab">Signatures</button><button id="groupTab">Listes de diffusion</button><button id="mailTab">Messagerie</button></div>
+  <div class="settings-nav"><button id="sigTab">Signatures</button><button id="groupTab">Listes de diffusion</button><button id="mailTab">Messagerie</button><button id="aiTab">IA locale</button></div>
   <p id="optionStatus" role="status"></p>
   <section id="sigPane"><label>Signatures du compte<select id="sigList"></select></label>
     <div class="signature-fields"><label>Nom<input id="sigName" maxlength="256"></label><label>Format<select id="sigFormat"><option value="plain">Texte simple</option><option value="visual">Mise en forme</option><option value="html">Code HTML</option></select></label></div>
@@ -119,6 +175,26 @@
     <label>Réponses<select id="replyDefault"></select></label></div><button id="saveDefaults">Enregistrer les choix</button>
   </section>
   <section id="groupPane" hidden><h3>Mes listes de diffusion</h3><p>Listes dont tu es membre ou propriétaire sur le serveur.</p><button id="reloadGroups">Recharger depuis Carbonio</button><div id="groups"></div></section>
+  <section id="aiPane" hidden>
+    <label><span><input id="autoWeekScan" type="checkbox" checked> Actualiser les priorités au démarrage</span></label>
+    <label><span><input id="aiAlertsEnabled" type="checkbox" checked> Afficher Alertes IA sous la boîte de réception</span></label>
+    <label><span><input id="aiEco" type="checkbox" checked> Mode économe pour le scan</span></label>
+    <p>Un message à la fois avec des pauses. Décochez pour autoriser plusieurs analyses simultanées et utiliser davantage de mémoire.</p>
+    <button id="manageAlertScope" type="button">Choisir les dossiers analysés</button>
+    <label>Modèle de priorité sur ce PC<select id="aiModel"><option value="">SmolLM2‑135M · intégré</option></select></label>
+    <label>Catalogue de modèles<select id="aiCatalog">
+      <option value="franz">Franz · tri des mails · 135 Mo</option>
+      <option value="smol">SmolLM2‑360M · assistant compact · 270 Mo</option>
+      <option value="qwen">Qwen2.5‑0.5B · multilingue · environ 500 Mo</option>
+      <option value="qwenLarge">Qwen2.5‑1.5B · dialogue · environ 1 Go</option>
+      <option value="manual">Lien personnel Hugging Face</option>
+    </select></label>
+    <p id="aiAdvice"></p>
+    <label id="aiManual" hidden>Lien Hugging Face du fichier GGUF<input id="aiUrl" type="url" placeholder="https://huggingface.co/auteur/modèle/blob/main/fichier.gguf"></label>
+    <label id="aiRiskRow" hidden><span><input id="aiRisk" type="checkbox"> Autoriser un fichier de plus de 500 Mo. Son chargement peut épuiser la mémoire ou ralentir le PC.</span></label>
+    <div><button id="aiInstall">Télécharger et utiliser</button> <button id="aiCancel" hidden>Annuler le téléchargement</button></div>
+    <p id="aiStatus" role="status"></p>
+  </section>
   <section id="mailPane" hidden><h3>Synchronisation</h3><button id="reloadMail">Actualiser les dossiers et les messages</button><p>Les champs À, Cc et Cci interrogent les contacts et l’annuaire du serveur dès deux caractères.</p></section>
 </dialog>
 <script src="/reader.js"></script>
@@ -152,10 +228,15 @@
     by('app').setAttribute('aria-busy',String(busy));
   }
   function notice(text, error = false) {
-    by('status').textContent = text || '';
+    by('statusText').textContent = text || '';
     by('status').classList.toggle('error',error);
     by('status').hidden = !text;
   }
+  by('dismissStatus').onclick = () => notice('');
+  by('dismissLoginError').onclick = () => {
+    by('loginStatus').textContent = 'Connecte-toi avec le QR de ton compte Carbonio.';
+    by('dismissLoginError').hidden = true;
+  };
   const folderOptions = new Map();
   const defaultOptions = {criteria:'',sortBy:'dateDesc'};
   const filterForm = by('listOptionsForm');
@@ -238,17 +319,66 @@
     box.append(svg);
     return box;
   }
+  let collapsedFolders = new Set();
+  let folderLayoutKey = '';
+  function loadFolderLayout(host, account) {
+    folderLayoutKey = JSON.stringify(['folder-layout',host,account]);
+    collapsedFolders = new Set();
+    try {
+      const ids = JSON.parse(localStorage.getItem(folderLayoutKey));
+      if (Array.isArray(ids)) collapsedFolders = new Set(ids.filter(id => typeof id === 'string'));
+    } catch { /* The tree also works without local storage. */ }
+  }
   function renderFolders() {
     showCriteria();
     by('folderTitle').textContent = folders.find(item => item.id === folder)?.name || 'Messages';
     by('folders').replaceChildren();
     by('targetFolder').replaceChildren(new Option('Déplacer vers…',''));
+    const groups = new Map();
+    const parents = new Set(folders.map(item => item.parentId));
     for (const item of folders) {
+      const container = groups.get(item.parentId) || by('folders');
+      const row = document.createElement('div');
+      row.className = 'folder-row';
+      row.style.paddingInlineStart = Math.min(item.depth || 0,6)*10 + 'px';
+      container.append(row);
+      if (item.id === '2' && !document.getElementById('alertEntry')) {
+        const entry = document.createElement('details');
+        entry.id = 'alertEntry';
+        const summary = document.createElement('summary'); summary.textContent='Alertes IA';
+        const open = document.createElement('button'); open.textContent='Ouvrir l’assistant';
+        open.onclick = () => window.dispatchEvent(new Event('open-alerts'));
+        entry.append(summary,open); container.append(entry);
+        window.dispatchEvent(new Event('refresh-alert-entry'));
+      }
+      if (parents.has(item.id)) {
+        const group = document.createElement('div');
+        group.className = 'folder-children';
+        group.id = 'folder-children-' + item.id;
+        groups.set(item.id,group);
+        container.append(group);
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'folder-toggle';
+        toggle.setAttribute('aria-controls',group.id);
+        function updateToggle() {
+          group.hidden = collapsedFolders.has(item.id);
+          toggle.setAttribute('aria-expanded',String(!group.hidden));
+          toggle.setAttribute('aria-label',(group.hidden ? 'Déplier ' : 'Replier ') + item.name);
+        }
+        toggle.onclick = () => {
+          if (group.hidden) collapsedFolders.delete(item.id);
+          else collapsedFolders.add(item.id);
+          updateToggle();
+          try { localStorage.setItem(folderLayoutKey,JSON.stringify([...collapsedFolders])); } catch {}
+        };
+        updateToggle();
+        row.append(toggle);
+      }
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'folder';
       button.classList.toggle('has-unread', Number(item.unread) > 0);
-      button.style.paddingLeft = (13 + Math.min(item.depth || 0,4)*10) + 'px';
       button.setAttribute('aria-current',String(item.id === folder));
       const name = document.createElement('span');
       name.className = 'name';
@@ -258,7 +388,7 @@
       count.textContent = Number(item.unread) > 0 ? item.unread : '';
       button.append(folderIcon(item.id),name,count);
       button.onclick = () => chooseFolder(item.id);
-      by('folders').append(button);
+      row.append(button);
       if (item.id !== folder)
         by('targetFolder').append(new Option(item.path || item.name,item.id));
     }
@@ -284,7 +414,32 @@
     for (const item of nodes.values()) if (!nodes.has(item.parentId)) add(item,0,'');
     return ordered;
   }
-  function senderAvatar(name, address) {
+  const junkAddresses = new Set(), junkNames = new Set();
+  const senderKey = value => (value || '').normalize('NFC').trim().replace(/\s+/gu,' ').toLowerCase();
+  function warningReason({folderId, spamWarning, subject, sender, address}) {
+    if ((folderId ?? folder) === '4') return 'Message classé dans les indésirables';
+    if (spamWarning) return 'Message signalé par un en-tête antispam';
+    if (/^\s*(?:\[(?:spam|phishing|pourriel)\]|\*{3,}spam\*{3,})/i.test(subject || ''))
+      return 'Marquage suspect dans l’objet';
+    if (folder === '2' && junkAddresses.has(senderKey(address))) return 'Cette adresse figure aussi dans vos indésirables';
+    if (folder === '2' && junkNames.has(senderKey(sender))) return 'Un message dans vos indésirables utilise le même nom affiché. Vérifiez l’adresse de l’expéditeur';
+    return '';
+  }
+  function requestOpen(item, row, reason) {
+    if (busy || draft) return;
+    if (!reason) {call('open',{id:item.id}); return;}
+    const dialog = by('openWarning');
+    if (dialog.open) return;
+    by('openWarningReason').textContent = reason + ' — ' + item.subject;
+    by('confirmOpen').onclick = () => {
+      dialog.close();
+      if (row.isConnected && !by('app').hidden && !draft) call('open',{id:item.id});
+    };
+    dialog.showModal();
+    by('cancelOpen').focus();
+  }
+  by('cancelOpen').onclick = () => by('openWarning').close();
+  function senderAvatar({sender: name, address}, label) {
     const words = (name || address || '').trim().split(/\s+/u).filter(Boolean);
     const initials = [words[0], words.length > 1 ? words.at(-1) : '']
       .map(word => Array.from(word || '')[0] || '').join('').toLocaleUpperCase('fr');
@@ -292,6 +447,16 @@
     avatar.className = 'avatar';
     avatar.setAttribute('aria-hidden','true');
     avatar.textContent = initials || '•';
+    if (label) {
+      avatar.removeAttribute('aria-hidden');
+      avatar.setAttribute('role','img');
+      avatar.setAttribute('aria-label',label);
+      avatar.title = label;
+      const badge = document.createElement('span');
+      badge.className = 'junk-badge';
+      badge.textContent = '!';
+      avatar.append(badge);
+    }
     let hash = 0;
     for (const char of (address || name || '').toLowerCase())
       hash = (Math.imul(hash, 31) + char.codePointAt(0)) >>> 0;
@@ -299,6 +464,13 @@
     return avatar;
   }
   function renderList(page) {
+    junkAddresses.clear(); junkNames.clear();
+    for (const entry of page.junkSenders || []) {
+      const address = senderKey(entry.address), name = senderKey(entry.name);
+      if (address) junkAddresses.add(address);
+      if (name && name !== address) junkNames.add(name);
+    }
+    if (page.lookupFailed) notice('Comparaison avec les indésirables indisponible. Actualisez pour réessayer.',true);
     if (requestedOptions) folderOptions.set(folder,requestedOptions);
     showCriteria();
     offset = page.offset; more = page.more;
@@ -329,8 +501,9 @@
       if (item.preview) {intro.textContent = '– ' + item.preview; snippet.append(intro);}
       const summary = document.createElement('span'); summary.className = 'summary';
       summary.append(line,snippet);
-      row.append(senderAvatar(item.sender,item.address),summary);
-      row.onclick = () => {if (!draft) call('open',{id:item.id});};
+      const reason = warningReason(item);
+      row.append(senderAvatar(item,reason),summary);
+      row.onclick = () => requestOpen(item,row,reason);
       by('list').append(row);
     }
     syncButtons();
@@ -348,13 +521,14 @@
   }
   by('showImages').onclick = () => messageReader.loadImages();
   function renderMessage(message) {
+    if (current !== message) by('aiResult').hidden = true;
     current = message;
     for (const row of by('list').children) row.setAttribute('aria-current',String(row.dataset.id === message.id));
     by('empty').hidden = true; by('detail').hidden = false;
     by('editDraft').hidden = !message.editableDraft;
     by('subject').textContent = message.subject;
     by('subject').title = message.subject;
-    by('senderAvatar').replaceChildren(senderAvatar(message.sender,message.address));
+    by('senderAvatar').replaceChildren(senderAvatar(message,warningReason(message)));
     by('sender').textContent = message.sender || message.address || 'Expéditeur inconnu';
     by('senderAddress').textContent = message.address !== message.sender ? message.address : '';
     by('sentDate').textContent = message.date ? date.format(new Date(message.date)) : '';
@@ -472,15 +646,18 @@
         if (after) {const next = after;after = null;next();}
         break;
       case 'signedOut':
+        window.dispatchEvent(new CustomEvent('alert-account',{detail:''}));
         regional = false; mailOrigin = ''; advancedComposer.reset();
         current = null; closeDraft(); by('list').replaceChildren(); by('filter').value = '';
         by('app').hidden = true; by('signin').hidden = false; by('login').hidden = false;
-        by('resume').hidden = !data.retry;
+        by('resume').hidden = !data.retry; by('dismissLoginError').hidden = !data.status;
         by('loginStatus').textContent = data.status || 'Connecte-toi avec le QR de ton compte Carbonio.';
         break;
       case 'signedIn':
         folderOptions.clear();requestedOptions = null;submittedSearch = '';closeCriteria();by('listRange').textContent = '';
         folder = '2'; offset = 0; more = false; current = null; folders = system;
+        loadFolderLayout(data.host,data.account);
+        window.dispatchEvent(new CustomEvent('alert-account',{detail:folderLayoutKey}));
         mailOrigin = new URL('https://' + data.host).origin;
         regional = data.host === 'carbonio.cr-reunion.fr';
         by('account').textContent = data.account; notice(data.note);
@@ -489,7 +666,7 @@
         after = () => call('folders');
         break;
       case 'folders':
-        folders = withSystemFolders(data); renderFolders(); after = () => readList(0);
+        folders = withSystemFolders(data); renderFolders(); window.dispatchEvent(new Event('alert-folders-ready')); after = () => readList(0);
         break;
       case 'list': renderList(data); break;
       case 'message': renderMessage(data); break;
@@ -501,7 +678,7 @@
         if (draft?.draftId) current = null; closeDraft(); notice(data); if (folder === '5' || folder === '6') after = () => readList(0); break;
       case 'error':
         if (by('app').hidden) {
-          by('loginStatus').textContent = data; by('login').hidden = false;
+          by('dismissLoginError').hidden = false; by('loginStatus').textContent = data; by('login').hidden = false;
         } else notice(data,true);
         if (lastAction === 'folders') after = () => readList(0);
         break;
@@ -510,6 +687,7 @@
 </script>
 <script src="/panes.js"></script>
 <script src="/composer.js"></script>
+<script type="module" src="/ai/priority.js"></script>
 <script>call('ready');</script>
 </body>
 </html>
