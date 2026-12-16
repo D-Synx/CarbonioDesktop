@@ -50,7 +50,13 @@ Carbonio Desktop is a Windows client for Carbonio with local tools for organizin
 
 The 0.7.7.7 source targets Windows x64, .NET 10 and WebView2. The test executable is **unsigned**. Windows notifications, previews and complete workflows against a real Carbonio server still require Windows validation. The optional writing model is approximately 2.50 GB. AI suggestions can omit or misinterpret information.
 
-Run the preparation and publish commands in the **Compilation** section below. The network diagnostic and DNS restoration steps are documented in French in the same file. Previously published builds are available under [GitHub Releases](https://github.com/D-Synx/CarbonioDesktop/releases).
+To build, install the .NET 10 SDK and Python 3, then run `python AI/prepare.py` followed by the `dotnet publish` command in the **Compilation** section below. Previously published builds are available under [GitHub Releases](https://github.com/D-Synx/CarbonioDesktop/releases).
+
+### Network diagnostics and IPv4 DNS restoration
+
+Open **Journal et diagnostic** on the sign-in screen, enter the HTTPS server name and select **Analyser la connexion**. The report checks local DNS resolution, direct TCP connectivity and HTTPS using the selected connection mode. Compare the same checks on both computers, with and without WARP. Avoid sharing the journal if it contains information you do not wish to disclose.
+
+To restore the IPv4 DNS configuration, expand **DNS IPv4 de la carte réseau**, choose the adapter that was changed and select **Restaurer les DNS précédents**. Windows requests administrator approval. The application restores its saved manual DNS addresses, or returns to automatic DHCP DNS if that was the saved state. Check the displayed addresses afterwards. This change affects the selected Windows adapter for all applications. The restoration workflow still needs validation on a Windows machine.
 
 ---
 
