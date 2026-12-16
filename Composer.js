@@ -204,7 +204,7 @@ const advancedComposer = (() => {
       const row = document.createElement('li'), remove = document.createElement('button');
       row.append(item.name);remove.type = 'button';remove.textContent = 'Retirer';remove.setAttribute('aria-label','Retirer '+item.name);
       remove.onclick = () => {
-        files = files.filter(f => f !== item);renderFiles();
+        files = files.filter(f => f !== item);if (draft) draft.touched = true;renderFiles();
         if (item.key) rpc('forgetFiles',{keys:[item.key]}).catch(()=>{});
       };
       row.append(remove);list.append(row);
@@ -215,7 +215,7 @@ const advancedComposer = (() => {
     const opened = draft;fileBusy = true;by('attach').disabled = true;
     try {
       const items = await rpc('files');
-      if (draft === opened) {files.push(...items);renderFiles();}
+      if (draft === opened) {files.push(...items);if (items.length) draft.touched = true;renderFiles();}
     } catch (e) {notice(e.message,true);}
     finally {fileBusy = false;by('attach').disabled = false;}
   };
@@ -266,7 +266,7 @@ const advancedComposer = (() => {
     if (!files.length && /\b(?:pi[eè]ces?\s+jointes?|ci[- ]?joint(?:e?s?)|en annexe|pj|p\.j|attached|attachment)\b/i.test(text))
       warn('Tu mentionnes une pièce jointe, mais aucun fichier n’est joint.','attach');
     if (!subject) warn('L’objet est vide.','draftSubject');
-    const placeholders = [...new Set(text.match(/\{\{[^{}\n]{1,80}\}\}|\[(?:nom|prénom|date|salle|à compléter|objet)\]/gi) || [])];
+    const placeholders = [...new Set(text.match(/\{\{[^{}\n]{1,80}\}\}|\[\p{Ll}[\p{L}\p{N}\s,.'’+\-/]{0,79}\]/gu) || [])];
     if (placeholders.length) warn('Champs à compléter — ' + placeholders.join(', '),'draftBody');
     if (!items.childElementCount) return false;
     review.showModal();
@@ -421,6 +421,7 @@ const advancedComposer = (() => {
     for (const p of ['sig','group','mail','ai']) {
       by(p+'Pane').hidden = p !== pane;by(p+'Tab').setAttribute('aria-pressed',String(p===pane));
     }
+    if (name === 'ai') window.dispatchEvent(new Event('writing-settings'));
     if (name === 'sig') {
       fillSettings('');runSettings(async()=>{status('Chargement…');await loadSettings();status('');});
     }
@@ -428,7 +429,7 @@ const advancedComposer = (() => {
       by('groups').replaceChildren();runSettings(async()=>{status('Chargement…');listGroups(await rpc('groups'));status('');});
     }
   }
-  by('options').onclick = by('manageSig').onclick = () => openPane('sig');
+  by('manageSig').onclick = () => openPane('sig');
   for (const name of ['sig','group','mail','ai']) by(name+'Tab').onclick = ()=>openPane(name);
   by('reloadGroups').onclick = ()=>openPane('group');
   by('reloadMail').onclick = () => {dialog.close();call('folders');};
@@ -463,5 +464,5 @@ const advancedComposer = (() => {
     pending.clear();
     fillSettings('');by('groups').replaceChildren();
   }
-  return {start,close,reset,fetchSignatures,calendarFile:calendar=>rpc('calendarFile',{calendar}),planDetail:id=>rpc('planDetail',{id}),indexPart:(id,part,name)=>rpc('indexPart',{id,part,name}),alertPage:(folder,offset)=>rpc('alertPage',{folder,offset})};
+  return {saveOnReturn:()=>submit(true),downloadPart:(id,doc)=>rpc('downloadPart',{id,part:doc.part,name:doc.name}),writingRpc:rpc,previewPart:(id,doc)=>rpc('previewPart',{id,part:doc.part,name:doc.name}),start,close,reset,fetchSignatures,openPane,lookup:q=>rpc('lookup',{query:q}),groups:()=>rpc('groups'),calendarFile:calendar=>rpc('calendarFile',{calendar}),planDetail:id=>rpc('planDetail',{id}),indexPart:(id,part,name)=>rpc('indexPart',{id,part,name}),alertPage:(folder,offset)=>rpc('alertPage',{folder,offset})};
 })();

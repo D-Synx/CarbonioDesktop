@@ -8,6 +8,9 @@ internal sealed partial class DesktopWindow
 {
     private readonly Dictionary<string,string> chosenFiles = new();
 
+    private CancellationTokenSource? writingDownload;
+    private CancellationTokenSource? writingInference;
+
     private async Task ComposeRequest(JsonElement input, int rpc, WebView2 view)
     {
         var active = session;
@@ -18,9 +21,57 @@ internal sealed partial class DesktopWindow
             if (active == null) throw new InvalidOperationException("La session est fermée.");
             var token = lifetime.Token;
             var action = Required(input,"action",40);
-            if (action is not ("files" or "forgetFiles")) await CheckActiveSession(active,token);
+            if (action is not ("files" or "forgetFiles" or "writingState" or "writingInstall" or "writingCancel" or "writingRemove" or "writingGenerate" or "dailyNotification")) await CheckActiveSession(active,token);
             switch (action)
             {
+                case "dailyNotification":
+                    string reminder = Required(input,"message",240);
+                    reminderNotification ??= new NotifyIcon { Icon = defaultIcon ?? SystemIcons.Application, Visible = true };
+                    reminderNotification.ShowBalloonTip(8000, "Rappel Carbonio", reminder, ToolTipIcon.Info);
+                    break;
+                case "writingState":
+                    value = new { installed = WritingModel.Installed, downloading = writingDownload != null };
+                    break;
+                case "writingCancel":
+                    writingDownload?.Cancel();
+                    break;
+                case "writingRemove":
+                    if (writingDownload != null || writingInference != null)
+                        throw new InvalidOperationException("Attends la fin du téléchargement ou de la rédaction.");
+                    if (File.Exists(WritingModel.ModelPath)) File.Delete(WritingModel.ModelPath);
+                    break;
+                case "writingInstall":
+                    if (writingDownload != null) throw new InvalidOperationException("Téléchargement déjà en cours.");
+                    using (var download = CancellationTokenSource.CreateLinkedTokenSource(token))
+                    {
+                        writingDownload = download;
+                        try { await WritingModel.Install(new Progress<int>(p => Post("writingProgress",p)),download.Token); }
+                        catch (OperationCanceledException) { throw new InvalidOperationException("Téléchargement interrompu. Tu peux le relancer."); }
+                        finally { writingDownload = null; }
+                    }
+                    break;
+                case "writingGenerate":
+                    if (writingInference != null) throw new InvalidOperationException("Une rédaction est déjà en cours.");
+                    string system = Required(input, "instruction", 2000);
+                    string request = Required(input, "request", 8000);
+                    using (var inference = CancellationTokenSource.CreateLinkedTokenSource(token))
+                    {
+                        writingInference = inference;
+                        try
+                        {
+                            value = await Task.Run(() => WritingModel.Generate(system, request, inference.Token), inference.Token);
+                        }
+                        catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException or TypeInitializationException)
+                        {
+                            throw new InvalidOperationException("Le moteur de rédaction est indisponible sur ce poste.", ex);
+                        }
+                        catch (Exception ex) when (ex is not OperationCanceledException and not InvalidOperationException)
+                        {
+                            throw new InvalidOperationException("Le moteur local de rédaction n’a pas pu générer le texte.", ex);
+                        }
+                        finally { writingInference = null; }
+                    }
+                    break;
                 case "calendarFile":
                     var calendar = Required(input,"calendar",32000);
                     using (var picker = new SaveFileDialog { Filter = "Agenda iCalendar (*.ics)|*.ics", FileName = "evenement.ics" })
@@ -29,6 +80,17 @@ internal sealed partial class DesktopWindow
                     break;
                 case "planDetail":
                     value = await active.OpenMail(Id(input,"id"),token);
+                    break;
+                case "downloadPart":
+                    string mailId = Id(input,"id");
+                    string mimePart = Required(input,"part",64);
+                    string attachmentName = Required(input,"name",512);
+                    using (var picker = new SaveFileDialog { FileName = Path.GetFileName(attachmentName), Title = "Enregistrer la pièce jointe" })
+                        if (picker.ShowDialog(this) == DialogResult.OK)
+                            await active.SavePart(mailId,mimePart,picker.FileName,token);
+                    break;
+                case "previewPart":
+                    await PreviewAttachment(active, view, Id(input,"id"), Required(input,"part",64), Required(input,"name",512),token);
                     break;
                 case "indexPart":
                     value = await active.IndexPart(Id(input,"id"), Required(input,"part",64), Required(input,"name",512),token);
@@ -80,7 +142,11 @@ internal sealed partial class DesktopWindow
             OperationCanceledException or IOException or UnauthorizedAccessException or FormatException or ArgumentException)
         {
             if (ex is MailServerException { Status: System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden }) verifyAfter = DateTime.MinValue;
-            error = ex is InvalidOperationException or FormatException ? ex.Message : "Impossible de joindre Carbonio. Réessaie.";
+            error = ex is InvalidOperationException or FormatException or InvalidDataException
+                ? ex.Message
+                : input.TryGetProperty("action", out var actionName) && actionName.ValueEquals("writingInstall")
+                    ? "Téléchargement impossible. Vérifie ta connexion et l’espace disque, puis réessaie."
+                    : "Impossible de joindre Carbonio. Réessaie.";
         }
         if (!IsDisposed && ReferenceEquals(active,session) && ReferenceEquals(view,browser))
             Post("rpc", new { rpc, value, error });

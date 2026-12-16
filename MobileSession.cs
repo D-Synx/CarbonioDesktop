@@ -22,7 +22,7 @@ internal sealed partial class MobileSession : IDisposable
         return false;
     }
 
-    private const string ClientName = "CarbonioDesktop/0.6.0-preview.3 (Windows)";
+    private const string ClientName = "CarbonioDesktop/0.7.7.7 (Windows)";
     private readonly Uri server;
     public string ServerHost => server.IsDefaultPort ? server.IdnHost : server.Authority;
     private readonly HttpClient http;
@@ -33,20 +33,24 @@ internal sealed partial class MobileSession : IDisposable
     private readonly string deviceId;
     private CarbonioQrCredentials? remembered;
 
-    public MobileSession(Uri server) : this(server, new CookieContainer(), Guid.NewGuid().ToString("N"))
+    private readonly bool directConnection;
+
+    public MobileSession(Uri server, bool direct = false) : this(server, new CookieContainer(), Guid.NewGuid().ToString("N"), direct)
     {
     }
 
-    private MobileSession(Uri server, CookieContainer cookies, string deviceId)
+    private MobileSession(Uri server, CookieContainer cookies, string deviceId, bool direct)
         : this(server, new HttpClient(new HttpClientHandler
         {
             AllowAutoRedirect = false,
+            UseProxy = !direct,
             UseCookies = true,
             CookieContainer = cookies,
             AutomaticDecompression = DecompressionMethods.All
         }), deviceId)
     {
         this.cookies = cookies;
+        directConnection = direct;
     }
 
     internal MobileSession(Uri server, HttpClient http, string? deviceId = null)
@@ -86,7 +90,7 @@ internal sealed partial class MobileSession : IDisposable
             jar.Add(saved.Server, cookie);
         }
 
-        return new MobileSession(saved.Server, jar, saved.Device) {
+        return new MobileSession(saved.Server, jar, saved.Device, saved.Direct) {
             apiVersion = saved.Version,
             remembered = string.IsNullOrEmpty(saved.Username) || string.IsNullOrEmpty(saved.MobileKey)
                 ? null : new CarbonioQrCredentials(saved.Server, saved.Username, saved.MobileKey)
@@ -103,7 +107,7 @@ internal sealed partial class MobileSession : IDisposable
             .Select(cookie => new SavedCookie(cookie.Name, cookie.Value, cookie.Path, cookie.Domain, cookie.Expires))
             .ToArray();
         return entries.Length == 0 && remembered == null ? null :
-            new SavedSession(server, apiVersion, deviceId, entries, remembered?.Username, remembered?.Password, account);
+            new SavedSession(server, apiVersion, deviceId, entries, remembered?.Username, remembered?.Password, account, directConnection);
     }
 
     public async Task<string> RestoreAccount(string? expectedAccount,

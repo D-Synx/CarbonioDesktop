@@ -14,13 +14,31 @@
     <h1>Carbonio Desktop</h1>
     <p id="loginStatus" role="status">Ouverture de la session…</p>
     <button id="dismissLoginError" hidden>Fermer le message</button>
+    <div class="connect-tabs" aria-label="Centre de connexion"><button id="authTab" aria-pressed="true">Connexion</button><button id="diagTab" aria-pressed="false">Journal et diagnostic</button></div>
+    <label>Chemin de connexion<select id="connectMode"><option value="system">Configuration proxy du système</option><option value="direct">Connexion directe au serveur</option></select></label>
+    <div id="authPane"><div id="profilesBox" hidden><label>Clés mémorisées sur ce poste<select id="savedProfiles"></select></label>
+    <button id="useProfile">Utiliser cette clé</button><button id="forgetProfile">Oublier cette clé</button></div>
     <button id="login" class="primary" hidden>Connexion par QR</button>
-    <button id="resume" hidden>Réessayer</button>
+    <button id="resume" hidden>Reprendre la session</button></div>
+    <div id="diagPane" hidden><label>Serveur Carbonio<input id="diagnosticHost" placeholder="mail.exemple.fr" maxlength="300" autocomplete="off"></label>
+    <button id="runDiagnostic">Analyser la connexion</button><button id="copyDiagnostic">Copier le journal</button>
+    <details id="dnsSettings"><summary>DNS IPv4 de la carte réseau</summary>
+    <label>Carte réseau<select id="dnsAdapter"><option value="">Choisir une carte…</option></select></label><p id="dnsCurrent" role="status"></p>
+    <button id="dnsReload">Actualiser les cartes</button><button id="dnsApply" disabled>Utiliser Cloudflare</button><button id="dnsRestore" disabled>Restaurer les DNS précédents</button>
+    <p>Cloudflare remplace les DNS IPv4 de la carte par 1.1.1.1 et 1.0.0.1. Certains noms internes du réseau peuvent devenir inaccessibles. Windows demande les droits administrateur.</p></details>
+    <pre id="diagnosticLines" role="log" tabindex="0">En attente d’une tentative de connexion.</pre>
+    <p>Pour comparer deux postes, lance une analyse sur chacun avec le même serveur et le même mode. Compare ensuite les résultats avec et sans WARP. Le journal reste en mémoire pendant cette ouverture de l’application.</p></div>
   </section>
 </main>
 <main id="app" class="app" hidden>
-  <header><div class="app-brand"><img src="/theme/mark.png" alt="Carbonio" width="32" height="32"><small>UI Windows <span>{{APP_VERSION}}</span></small></div><button id="compose" class="primary">Nouveau message</button><button id="openAgenda">Agenda</button><form class="search" id="searchForm"><input id="filter" type="search" maxlength="300" aria-label="Rechercher dans le dossier" placeholder="Rechercher"><button>Rechercher</button></form><span id="account" class="account"></span><button id="options">Options</button><button id="logout">Déconnexion</button></header>
+  <header><div class="app-brand"><img src="/theme/mark.png" alt="Carbonio" width="32" height="32"><small>UI Windows <span>{{APP_VERSION}}</span></small></div><button id="compose" class="primary">Nouveau message</button><form class="search" id="searchForm"><input id="filter" type="search" maxlength="300" aria-label="Rechercher dans le dossier" placeholder="Rechercher"><button>Rechercher</button></form><span id="account" class="account"></span><button id="showDailyReminders" type="button" aria-expanded="false" aria-controls="dailyReminders">Rappels du jour</button><button id="logout">Déconnexion</button></header>
   <div id="status" class="status" hidden><span id="statusText" role="status"></span><button id="dismissStatus" aria-label="Fermer le message" title="Fermer le message">×</button></div>
+<nav id="moduleRail" aria-label="Applications Carbonio"><button type="button" data-module="mail" aria-label="Messagerie" title="Messagerie"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3z M3 6l9 7 9-7"/></svg><span id="mailBadge" hidden></span></button><button type="button" data-module="agenda" aria-label="Agenda" title="Agenda"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v16H4z M8 3v4m8-4v4M4 10h16m-12 5h4"/></svg></button><button type="button" data-module="contacts" aria-label="Contacts" title="Contacts"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 20v-1a6 6 0 0 0-12 0v1 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M16 6a3 3 0 0 1 0 6m1 3a5 5 0 0 1 4 5"/></svg></button><button type="button" data-module="groups" aria-label="Listes de diffusion" title="Listes de diffusion"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13 M3 6h.5M3 12h.5M3 18h.5"/></svg></button><button type="button" data-module="chats" aria-label="Chats" title="Chats"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 11a9 9 0 0 1-13 8l-5 2 1-5a9 9 0 1 1 17-5z M8 10h8m-8 4h5"/></svg></button><button type="button" data-module="docs" aria-label="Fichiers" title="Fichiers"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3z"/></svg></button><button type="button" data-module="tasks" aria-label="Tâches" title="Tâches"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M8 12l3 3 6-7"/></svg></button><button type="button" data-module="search" aria-label="Recherche" title="Recherche"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M15 15l6 6"/></svg></button><button type="button" data-module="settings" id="options" aria-label="Paramètres" title="Paramètres"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4l1-2h4l1 2 2 1 2 .3 2 3-1 2v3l1 2-2 3-2 .3-2 1-1 2h-4l-1-2-2-1-2-.3-2-3 1-2v-3l-1-2 2-3L7 5z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg></button></nav>
+<aside id="dailyReminders" aria-label="Rappels du jour" hidden>
+  <div class="daily-heading"><h2>À venir aujourd’hui</h2><button id="hideDailyReminders" type="button" aria-label="Masquer les rappels">×</button></div>
+  <p id="dailyReminderStatus" role="status"></p><div id="dailyReminderItems"></div>
+</aside>
+<section id="modulePage" hidden aria-label="Espace de travail"></section>
   <div class="columns">
     <nav id="folderPane" aria-label="Dossiers"><h2>Dossiers</h2><div id="folders"></div></nav>
     <div id="folderSplit" class="pane-split" role="separator" aria-orientation="vertical" aria-label="Largeur des dossiers" aria-controls="folderPane" tabindex="0"></div>
@@ -63,13 +81,25 @@
           <div class="identity"><strong id="sender"></strong><span id="senderAddress"></span></div>
           <time id="sentDate"></time>
         </div>
-        <div id="recipients" class="recipients" hidden></div>
+        <details id="recipientDetails" class="recipient-details" hidden><summary>Afficher les destinataires</summary><div id="recipients" class="recipients"></div></details>
         <div class="message-tools"><button id="editDraft" hidden>Reprendre le brouillon</button><button id="reply">Répondre</button><button id="replyAll">Répondre à tous</button>
           <details id="moreActions"><summary>Autres actions</summary><div class="actions">
             <button id="aiAnalyze" type="button">Évaluer la priorité</button><button id="readState"></button><select id="targetFolder" aria-label="Destination"></select>
             <button id="move">Déplacer</button><button id="trash">Corbeille</button>
           </div></details>
         </div>
+        <details id="quickReplies"><summary>Réponses rapides</summary>
+          <div class="reply-options">
+            <button type="button" data-response="Merci pour le message. Je m’en occupe.">Je m’en occupe</button>
+            <button type="button" data-response="Merci pour le devis. Je passe commande.">Je passe commande</button>
+            <button type="button" data-response="J’ai bien reçu votre message.">Bien reçu</button>
+          </div>
+          <form id="slotReply" class="reply-options">
+            <label>Jour <input type="date" required></label><label>Heure <input type="time" required></label>
+            <button>Proposer ce créneau</button>
+          </form>
+        </details>
+        <div id="previewParts" class="reply-options"></div>
         <p id="aiResult" role="status" hidden></p>
         <button id="showImages" type="button" class="image-action" hidden>Afficher les images externes de ce message</button>
         <p id="imageFailure" class="partial-message" role="status" hidden></p>
@@ -77,7 +107,7 @@
         <p id="partialMessage" class="partial-message" hidden>Le serveur a transmis une partie de ce message.</p>
       </article>
       <form class="compose" id="editor" hidden>
-        <h2 id="composeTitle">Nouveau message</h2>
+        <div class="compose-heading"><button id="backCompose" type="button" aria-label="Retour et enregistrer le brouillon" title="Retour">←</button><h2 id="composeTitle">Nouveau message</h2></div>
         <div class="address-fields">
           <label>À<input id="to" maxlength="4000" autocomplete="off" placeholder="Nom, adresse ou liste de diffusion"></label>
           <div class="copy-fields"><label>Cc<input id="cc" maxlength="4000" autocomplete="off"></label>
@@ -98,8 +128,16 @@
             <button type="button" id="insertLink">Lien…</button><label class="color-control">Couleur <input type="color" id="textColor" value="#333333"></label>
             <button type="button" data-format="removeFormat">Effacer le format</button><button type="button" data-format="undo">Annuler la frappe</button><button type="button" data-format="redo">Rétablir</button>
           </div>
-          <div id="draftBody" role="textbox" aria-label="Message" aria-multiline="true" contenteditable="true"></div>
+          <div id="draftBody" role="textbox" aria-label="Message" aria-multiline="true" contenteditable="true" lang="fr" spellcheck="true"></div>
         </div>
+        <button type="button" id="openMailTemplates">Modèles de mails</button>
+        <details id="writingHelp"><summary>Aide à la rédaction</summary>
+          <label>Que veux-tu écrire ou préciser ?<textarea id="writingInstruction" rows="2" maxlength="400"></textarea></label>
+          <button type="button" id="suggestWriting">Proposer un texte</button>
+          <p id="writingStatus" role="status"></p>
+          <div id="writingProposal" hidden><label>Proposition<textarea id="suggestedText" rows="5"></textarea></label>
+          <button type="button" id="insertWriting">Insérer dans le brouillon</button></div>
+        </details>
         <div class="signature-line"><label>Signature<select id="composeSignature"></select></label><button id="manageSig" type="button">Gérer les signatures</button></div>
         <div id="signaturePreview" class="signature-preview" hidden></div>
         <div><button id="attach" type="button">Joindre un fichier…</button><ul id="attachmentList"></ul></div>
@@ -108,9 +146,19 @@
     </section>
   </div>
 </main>
+<dialog id="mailTemplates" aria-labelledby="mailTemplatesTitle">
+  <div class="settings-head"><h2 id="mailTemplatesTitle">Modèles de mails</h2><button type="button" id="closeMailTemplates" aria-label="Fermer">×</button></div>
+  <label>Rechercher un modèle<input id="mailTemplateSearch" type="search" autocomplete="off" placeholder="Ex. devis, congés, matériel"></label>
+  <label>Catégorie<select id="mailTemplateCategory"><option value="">Toutes les catégories</option></select></label>
+  <label><span><input id="mailTemplateFavoritesOnly" type="checkbox"> Afficher les favoris</span></label>
+  <label>Modèles proposés<select id="mailTemplateResults" size="6" aria-describedby="mailTemplateCount"></select></label>
+  <p id="mailTemplateCount" role="status"></p>
+  <div id="mailTemplatePreview" hidden><button type="button" id="toggleMailTemplateFavorite">Ajouter aux favoris</button><strong id="mailTemplateSubject"></strong><p id="mailTemplateText"></p></div>
+  <button type="button" id="insertMailTemplate" class="primary" disabled>Insérer dans le brouillon</button>
+</dialog>
 <dialog id="alertPanel" aria-labelledby="alertHeading">
   <div class="settings-head"><h2 id="alertHeading">Alertes IA</h2><button id="closeAlerts" aria-label="Fermer">×</button></div>
-  <nav class="alert-nav" aria-label="Vues des alertes"><button data-alert-view="results" aria-pressed="true">Vue d’ensemble</button><button data-alert-view="agenda">Agenda</button><button data-alert-view="today">Aujourd’hui</button><button data-alert-view="plan">Propositions</button><button data-alert-view="meets">Visios</button><button data-alert-view="docs">Documents</button><button data-alert-view="search">Recherche</button><button data-alert-view="log">Journal</button><button data-alert-view="scope" aria-pressed="false">Dossiers et priorités</button><button data-alert-view="guide" aria-pressed="false">Mini-guide</button></nav>
+  <nav class="alert-nav" aria-label="Vues des alertes"><button data-alert-view="results" aria-pressed="true"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Vue d’ensemble</button><button data-alert-view="agenda"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>Agenda</button><button data-alert-view="today"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Aujourd’hui</button><button data-alert-view="plan"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M8 15c-1-1-2-2-2-5a6 6 0 1 1 12 0c0 3-1 4-2 5l-1 1H9z"/></svg>Propositions</button><button data-alert-view="meets"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 6-3v10l-6-3z"/></svg>Visios</button><button data-alert-view="docs"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z M14 3v5h5M9 13h6M9 17h6"/></svg>Documents</button><button data-alert-view="search"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>Recherche</button><button data-alert-view="log"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 12h16M4 19h16 M8 3v4M8 10v4M8 17v4"/></svg>Journal</button><button data-alert-view="scope" aria-pressed="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h7l2 2h9v12H3z"/></svg>Dossiers et priorités</button><button data-alert-view="guide" aria-pressed="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h5a5 5 0 0 1 3 2v14a5 5 0 0 0-3-2H4z M20 4h-5a5 5 0 0 0-3 2v14a5 5 0 0 1 3-2h5z"/></svg>Mini-guide</button></nav>
   <div id="alert-results" class="alert-layout"><div class="alert-main">
   <div class="option-actions"><button id="scanAlerts">Actualiser les priorités</button><button id="stopAlerts" hidden>Suspendre</button></div>
   <section id="scanBoard" aria-label="Suivi du scan">
@@ -125,6 +173,7 @@
   <form id="alertChat"><label>Question sur les alertes<input id="alertQuestion" maxlength="400" required placeholder="Quelles demandes dois-je traiter ?"></label><button>Demander</button></form>
   </aside></div>
 <section id="alert-agenda" class="alert-page plan-page" hidden></section>
+<section id="alert-tasks" class="alert-page plan-page" hidden></section>
 <section id="alert-today" class="alert-page plan-page" hidden></section>
 <section id="alert-plan" class="alert-page plan-page" hidden></section>
 <section id="alert-meets" class="alert-page plan-page" hidden></section>
@@ -176,6 +225,16 @@
   </section>
   <section id="groupPane" hidden><h3>Mes listes de diffusion</h3><p>Listes dont tu es membre ou propriétaire sur le serveur.</p><button id="reloadGroups">Recharger depuis Carbonio</button><div id="groups"></div></section>
   <section id="aiPane" hidden>
+    <h3>Rappels du jour</h3>
+    <label>Prévenir avant l’heure<select id="reminderAdvance"><option value="0">À l’heure</option><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 heure</option><option value="120">2 heures</option></select></label>
+    <label><span><input id="reminderNotifications" type="checkbox"> Notifications Windows pour les rappels</span></label>
+    <h3>Rédaction des mails</h3>
+    <p>Chocolatine 2 i1-Q4_K_M · 2,50 Go sur disque · traitement local sur le processeur.</p>
+    <button type="button" id="writingInstall">Télécharger Chocolatine 2</button>
+    <button type="button" id="writingCancel" hidden>Annuler le téléchargement</button>
+    <button type="button" id="writingRemove" hidden>Supprimer Chocolatine de ce PC</button>
+    <label id="writingChoice" hidden><span><input type="checkbox" id="useChocolatine"> Utiliser Chocolatine pour la rédaction</span></label>
+    <p id="writingInstallStatus" role="status"></p><h3>Priorité des mails</h3>
     <label><span><input id="autoWeekScan" type="checkbox" checked> Actualiser les priorités au démarrage</span></label>
     <label><span><input id="aiAlertsEnabled" type="checkbox" checked> Afficher Alertes IA sous la boîte de réception</span></label>
     <label><span><input id="aiEco" type="checkbox" checked> Mode économe pour le scan</span></label>
@@ -219,6 +278,8 @@
   function syncButtons() {
     for (const id of ['login','resume','logout','compose','refresh','reply','replyAll','closeMessage','readState','move','trash'])
       by(id).disabled = busy || (id === 'move' && !by('targetFolder').value);
+    for(const id of ['runDiagnostic','connectMode','savedProfiles','useProfile','forgetProfile'])by(id).disabled=busy;
+    by('dnsAdapter').disabled=by('dnsReload').disabled=busy;dnsControls();
     by('previous').disabled = busy || offset === 0;
     by('next').disabled = busy || !more;
     by('editor').querySelector('[type=submit], .primary').disabled = busy;
@@ -330,6 +391,7 @@
     } catch { /* The tree also works without local storage. */ }
   }
   function renderFolders() {
+    const unread=Number(folders.find(f=>f.id==='2')?.unread)||0;by('mailBadge').textContent=unread>999?'999+':String(unread);by('mailBadge').hidden=!unread;by('mailBadge').parentElement.ariaLabel=unread?'Messagerie, '+unread+' non lus':'Messagerie';
     showCriteria();
     by('folderTitle').textContent = folders.find(item => item.id === folder)?.name || 'Messages';
     by('folders').replaceChildren();
@@ -485,7 +547,15 @@
       empty.textContent = (optionsForFolder().criteria || submittedSearch) ? 'Aucun message ne correspond à ces critères.' : 'Aucun message à afficher.';
       by('list').append(empty);
     }
+    const conversations = new Map();
     for (const item of page.messages) {
+      if (!item.conversationId || folder === '6') continue;
+      const key = String(item.conversationId);
+      if (!conversations.has(key)) conversations.set(key, []);
+      conversations.get(key).push(item);
+    }
+    const shown = new Set();
+    function messageRow(item) {
       const row = document.createElement('button');
       row.className = item.unread ? 'row unread' : 'row';
       row.setAttribute('aria-current',String(current?.id === item.id));
@@ -504,7 +574,24 @@
       const reason = warningReason(item);
       row.append(senderAvatar(item,reason),summary);
       row.onclick = () => requestOpen(item,row,reason);
-      by('list').append(row);
+      return row;
+    }
+    for (const item of page.messages) {
+      const key = item.conversationId && String(item.conversationId);
+      const group = key && conversations.get(key);
+      if (!group || group.length < 2) { by('list').append(messageRow(item)); continue; }
+      if (shown.has(key)) continue;
+      shown.add(key);
+      const section = document.createElement('section');
+      section.className = 'conversation-group';
+      section.append(messageRow(group[0]));
+      const details = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = 'Afficher les ' + (group.length - 1) + ' autres messages de cette conversation';
+      details.append(summary);
+      for (const member of group.slice(1)) details.append(messageRow(member));
+      section.append(details);
+      by('list').append(section);
     }
     syncButtons();
   }
@@ -519,13 +606,54 @@
     by('detail').hidden = true; by('empty').hidden = false;
     messageReader.clear();
   }
+  by('recipientDetails').ontoggle = () => {
+    by('recipientDetails').querySelector('summary').textContent =
+      by('recipientDetails').open ? 'Masquer les destinataires' : 'Afficher les destinataires';
+  };
   by('showImages').onclick = () => messageReader.loadImages();
   function renderMessage(message) {
     if (current !== message) by('aiResult').hidden = true;
     current = message;
-    for (const row of by('list').children) row.setAttribute('aria-current',String(row.dataset.id === message.id));
+    for (const row of by('list').querySelectorAll('button.row')) row.setAttribute('aria-current',String(row.dataset.id === message.id));
     by('empty').hidden = true; by('detail').hidden = false;
     by('editDraft').hidden = !message.editableDraft;
+    by('quickReplies').open = false;
+    by('quickReplies').hidden = message.editableDraft;
+    by('slotReply').reset();
+    by('previewParts').replaceChildren();
+    for (const doc of message.attachments || []) {
+      const entry = document.createElement('span');
+      entry.className = 'attachment-entry';
+      const name = document.createElement('span');
+      name.textContent = doc.name;
+      entry.append(name);
+      const download = document.createElement('button');
+      download.type = 'button';
+      download.textContent = 'Télécharger';
+      download.setAttribute('aria-label', 'Télécharger ' + doc.name);
+      download.onclick = async () => {
+        download.disabled = true;
+        try { await advancedComposer.downloadPart(message.id, doc); }
+        catch (error) { if (current === message) notice(error.message, true); }
+        finally { download.disabled = false; }
+      };
+      entry.append(download);
+      if (!/\.(pdf|png|jpe?g|gif|webp)$/i.test(doc.name)) {
+        by('previewParts').append(entry);
+        continue;
+      }
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Aperçu · ' + doc.name;
+      button.onclick = async () => {
+        button.disabled = true;
+        try { await advancedComposer.previewPart(message.id, doc); }
+        catch (error) { if (current === message) notice(error.message, true); }
+        finally { button.disabled = false; }
+      };
+      entry.append(button);
+      by('previewParts').append(entry);
+    }
     by('subject').textContent = message.subject;
     by('subject').title = message.subject;
     by('senderAvatar').replaceChildren(senderAvatar(message,warningReason(message)));
@@ -541,7 +669,8 @@
         by('recipients').append(line);
       }
     }
-    by('recipients').hidden = !by('recipients').childElementCount;
+    by('recipientDetails').open = false;
+    by('recipientDetails').hidden = !by('recipients').childElementCount;
     by('moreActions').open = false;
     by('readState').textContent = message.unread ? 'Marquer comme lu' : 'Marquer comme non lu';
     by('trash').hidden = folder === '3';
@@ -555,6 +684,7 @@
     return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
   }
   function startDraft(reply, existing) {
+    window.dispatchEvent(new Event('return-to-mail'));
     if (busy || draft) return;
     draft = {replyTo:existing?.originalId || reply?.id || null, draftId:existing?.id || null, requestId:requestId()};
     by('app').classList.add('composing');
@@ -562,7 +692,12 @@
     by('to').value = reply?.replyTo || '';
     by('draftSubject').value = reply ? (/^re:/i.test(reply.subject) ? reply.subject : 'Re: ' + reply.subject) : '';
     by('draftBody').replaceChildren();
+    draft.touched = false;
     by('empty').hidden = true; by('detail').hidden = true; by('editor').hidden = false;
+    by('writingHelp').open = false;
+    by('writingProposal').hidden = true;
+    by('writingStatus').textContent = '';
+    by('suggestWriting').disabled = false;
     advancedComposer.start(existing);
     by(reply || existing ? 'draftBody' : 'to').focus();
   }
@@ -574,15 +709,50 @@
     by('editor').hidden = true;
     if (current) renderMessage(current); else clearReading();
   }
-  by('login').onclick = () => call('login');
-  by('resume').onclick = () => call('resume');
+  function connectionPane(diag){
+    by('authPane').hidden=diag;by('diagPane').hidden=!diag;
+    by('diagTab').setAttribute('aria-pressed',String(diag));by('authTab').setAttribute('aria-pressed',String(!diag));
+  }
+  by('authTab').onclick=()=>connectionPane(false);by('diagTab').onclick=()=>connectionPane(true);
+  const route=()=>({direct:by('connectMode').value==='direct'});
+  by('login').onclick=()=>call('login',route());by('resume').onclick=()=>call('resume',route());
+  by('useProfile').onclick=()=>call('profileLogin',{profile:by('savedProfiles').value,...route()});
+  by('forgetProfile').onclick=()=>{if(confirm('Oublier la clé sélectionnée sur ce poste ?'))call('forgetProfile',{profile:by('savedProfiles').value});};
+  by('savedProfiles').onchange=()=>{by('diagnosticHost').value=by('savedProfiles').selectedOptions[0]?.dataset.host||'';};
+  function dnsControls(){
+    const option=by('dnsAdapter').selectedOptions[0];
+    by('dnsApply').disabled=busy||!option?.value||option.dataset.backup==='true';
+    by('dnsRestore').disabled=busy||!option?.value||option.dataset.backup!=='true';
+    by('dnsCurrent').textContent=option?.value?'DNS IPv4 actuels : '+(option.dataset.servers||'aucun indiqué'):'';
+  }
+  by('dnsSettings').ontoggle=()=>{if(by('dnsSettings').open&&!busy)call('dnsAdapters');};
+  by('dnsAdapter').onchange=dnsControls;
+  by('dnsReload').onclick=()=>call('dnsAdapters');
+  for(const id of ['dnsApply','dnsRestore'])by(id).onclick=()=>call(id,{adapter:by('dnsAdapter').value});
+  by('runDiagnostic').onclick=()=>call('diagnose',{host:by('diagnosticHost').value.trim(),...route()});
+  by('copyDiagnostic').onclick=async()=>{try{await navigator.clipboard.writeText(by('diagnosticLines').textContent);by('loginStatus').textContent='Journal copié.';}catch{by('loginStatus').textContent='Sélectionne le journal pour le copier.';}};
+
   by('logout').onclick = () => {if (!draft || confirm('Quitter la rédaction et se déconnecter ?')) call('logout');};
   by('refresh').onclick = () => readList();
   by('previous').onclick = () => readList(Math.max(0,offset-40));
   by('next').onclick = () => {if (more) readList(offset+40);};
-  by('compose').onclick = () => startDraft();
+  by('compose').onclick = () => {window.dispatchEvent(new Event('return-to-mail'));if(!draft)startDraft();};
   by('editDraft').onclick = () => startDraft(null,current);
   by('reply').onclick = () => startDraft(current);
+  function prepareReply(text) {
+    if (!current || draft || busy) return;
+    startDraft(current);
+    by('draftBody').innerText = 'Bonjour,\n\n' + text;
+    draft.touched = true;
+  }
+  for (const button of by('quickReplies').querySelectorAll('[data-response]'))
+    button.onclick = () => prepareReply(button.dataset.response);
+  by('slotReply').onsubmit = event => {
+    event.preventDefault();
+    const [day, time] = event.target.querySelectorAll('input');
+    const date = new Date(day.value + 'T12:00:00').toLocaleDateString('fr-FR', {dateStyle:'full'});
+    prepareReply('Je suis disponible le ' + date + ' à ' + time.value.replace(':', ' h ') + '.');
+  };
   by('replyAll').onclick = () => {
     if (!current || draft || busy) return;
     startDraft(current);
@@ -603,6 +773,15 @@
   by('move').onclick = () => {if(current && by('targetFolder').value) call('move',{id:current.id,folder:by('targetFolder').value});};
   by('trash').onclick = () => {if(current) call('trash',{id:current.id});};
   by('readState').onclick = () => {if(current) call(current.unread?'read':'unread',{id:current.id});};
+  by('editor').addEventListener('input', () => { if (draft) draft.touched = true; });
+  by('editor').addEventListener('change', event => {
+    if (draft && ['to','cc','bcc','draftSubject','composeSignature'].includes(event.target.id)) draft.touched = true;
+  });
+  by('backCompose').onclick = () => {
+    if (!draft || busy) return;
+    if (draft.touched) advancedComposer.saveOnReturn();
+    else closeDraft();
+  };
   by('cancelCompose').onclick = () => {if(!busy && (confirm('Abandonner les modifications de ce message ?'))) closeDraft();};
   const writing = by('draftBody');
   let savedRange;
@@ -645,7 +824,22 @@
         busy = false; syncButtons();
         if (after) {const next = after;after = null;next();}
         break;
+      case 'connectionProfiles':{
+        const list=by('savedProfiles'),old=list.value;list.replaceChildren();
+        for(const item of data){const option=new Option(item.label,item.id);option.dataset.host=item.host;list.add(option);}
+        if([...list.options].some(o=>o.value===old))list.value=old;
+        by('profilesBox').hidden=!data.length;
+        if(!by('diagnosticHost').value&&data.length)list.onchange();break;
+      }
+      case 'dnsAdapters':{
+        const list=by('dnsAdapter'),old=list.value;list.replaceChildren(new Option('Choisir une carte…',''));
+        for(const n of data){const option=new Option(n.name+(n.online?' · connectée':' · hors ligne'),n.id);option.dataset.backup=String(n.backup);option.dataset.servers=n.servers.join(', ');list.add(option);}
+        list.value=old;dnsControls();break;
+      }
+      case 'connectionHost':by('diagnosticHost').value=data;break;
+      case 'connectionLog':by('diagnosticLines').textContent=data.join('\n');break;
       case 'signedOut':
+        connectionPane(!!data.retry);
         window.dispatchEvent(new CustomEvent('alert-account',{detail:''}));
         regional = false; mailOrigin = ''; advancedComposer.reset();
         current = null; closeDraft(); by('list').replaceChildren(); by('filter').value = '';
@@ -678,6 +872,7 @@
         if (draft?.draftId) current = null; closeDraft(); notice(data); if (folder === '5' || folder === '6') after = () => readList(0); break;
       case 'error':
         if (by('app').hidden) {
+          if(['login','profileLogin','resume','diagnose'].includes(lastAction))connectionPane(true);
           by('dismissLoginError').hidden = false; by('loginStatus').textContent = data; by('login').hidden = false;
         } else notice(data,true);
         if (lastAction === 'folders') after = () => readList(0);
@@ -687,6 +882,7 @@
 </script>
 <script src="/panes.js"></script>
 <script src="/composer.js"></script>
+<script src="/mail-templates.js"></script>
 <script type="module" src="/ai/priority.js"></script>
 <script>call('ready');</script>
 </body>

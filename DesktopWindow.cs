@@ -18,12 +18,15 @@ internal sealed partial class DesktopWindow : Form
         ["https://carbonio-desktop.invalid/ai/ort-wasm-simd-threaded.wasm"] = ("CarbonioDesktop.AI.ort-wasm-simd-threaded.wasm", "application/wasm"),
         ["https://carbonio-desktop.invalid/ai/tokenizers.min.mjs"] = ("CarbonioDesktop.AI.tokenizers.min.mjs", "text/javascript"),
         ["https://carbonio-desktop.invalid/ai/franz.js"] = ("CarbonioDesktop.AI.franz.js", "text/javascript"),
+        ["https://carbonio-desktop.invalid/ai/mail-types.fr.json"] = ("CarbonioDesktop.AI.mail-types.fr.json", "application/json"),
+        ["https://carbonio-desktop.invalid/ai/writing-examples.js"] = ("CarbonioDesktop.AI.writing-examples.js", "text/javascript"),
         ["https://carbonio-desktop.invalid/ai/planner.js"] = ("CarbonioDesktop.AI.planner.js", "text/javascript"),
         ["https://carbonio-desktop.invalid/ai/priority.js"] = ("CarbonioDesktop.AI.priority.js", "text/javascript"),
         ["https://carbonio-desktop.invalid/ai/runtime.js"] = ("CarbonioDesktop.AI.runtime.js", "text/javascript"),
         ["https://carbonio-desktop.invalid/ai/wllama.wasm"] = ("CarbonioDesktop.AI.wllama.wasm", "application/wasm"),
         ["https://carbonio-desktop.invalid/ai/default.gguf"] = ("CarbonioDesktop.AI.default.gguf", "application/octet-stream"),
         ["https://carbonio-desktop.invalid/panes.js"] = ("CarbonioDesktop.PaneLayout.js", "text/javascript"),
+        ["https://carbonio-desktop.invalid/mail-templates.js"] = ("CarbonioDesktop.MailTemplates.js", "text/javascript"),
         ["https://carbonio-desktop.invalid/composer.js"] = ("CarbonioDesktop.Composer.js", "text/javascript"),
         ["https://carbonio-desktop.invalid/reader.js"] = ("CarbonioDesktop.MessageRenderer.js", "text/javascript"),
         ["https://carbonio-desktop.invalid/theme/mark.png"] = ("CarbonioDesktop.Theme.CarbonioMark.png", "image/png"),
@@ -49,6 +52,7 @@ internal sealed partial class DesktopWindow : Form
     private bool ready;
     private bool busy;
 
+    private NotifyIcon? reminderNotification;
     private readonly Icon? defaultIcon;
     private readonly Icon? regionIcon;
 
@@ -89,6 +93,7 @@ internal sealed partial class DesktopWindow : Form
         Shown += async (_, _) => await LoadInterface();
         FormClosed += (_, _) =>
         {
+            reminderNotification?.Dispose();
             lifetime.Cancel();
             session?.Dispose();
             lifetime.Dispose();
@@ -136,7 +141,7 @@ internal sealed partial class DesktopWindow : Form
             var web = view.CoreWebView2 ?? throw new InvalidOperationException("WebView2 n’a pas été initialisé.");
             web.Settings.AreDevToolsEnabled = false;
             web.Settings.AreHostObjectsAllowed = false;
-            web.Settings.AreDefaultContextMenusEnabled = false;
+            web.Settings.AreDefaultContextMenusEnabled = true;
             web.Settings.IsWebMessageEnabled = true;
             web.NewWindowRequested += (_, args) => args.Handled = true;
             web.FrameNavigationStarting += (_, args) => args.Cancel = true;
@@ -296,25 +301,59 @@ internal sealed partial class DesktopWindow : Form
                     interfaceReady?.TrySetResult();
                     if (session is not null && accountName is not null)
                         Post("signedIn", new { account = accountName, host = session.ServerHost });
-                    else
-                        await ResumeSession(token);
+                    else { ShowProfiles(); await ResumeSession(token); }
                     break;
-                case "resume":
-                    await ResumeSession(token);
+                case "resume" when session is null:
+                    await ResumeSession(token,input.TryGetProperty("direct",out var mode) ? mode.GetBoolean() : null);
                     break;
                 case "login":
                     if (session is null)
-                        await Login(token);
+                        await Login(token,input.GetProperty("direct").GetBoolean());
                     break;
                 case "logout":
+                    writingInference?.Cancel();
+                    writingDownload?.Cancel();
                     chosenFiles.Clear();
+                    if (session?.Snapshot() is { Username: { } user, MobileKey: { } key } last)
+                        SessionStore.Remember(new CarbonioQrCredentials(last.Server,user,key));
                     SessionStore.Clear();
+                    TraceConnection("Session fermée.");
+                    ShowProfiles();
                     openMessage = null;
                     session?.Dispose();
                     session = null;
                     Icon = defaultIcon;
                     accountName = null;
                     Post("signedOut", new { status = "" });
+                    break;
+                case "profileLogin" when session is null:
+                    var profile = SessionStore.GetProfile(Required(input,"profile",32));
+                    await ConnectCredential(new CarbonioQrCredentials(profile.Server,profile.Username,profile.Key),input.GetProperty("direct").GetBoolean(),token);
+                    break;
+                case "forgetProfile" when session is null:
+                    var forgotten = SessionStore.GetProfile(Required(input,"profile",32));
+                    var saved = SessionStore.Load();
+                    if (saved?.Server == forgotten.Server && saved.Username == forgotten.Username && saved.MobileKey == forgotten.Key) SessionStore.Clear();
+                    SessionStore.Forget(forgotten.Id);
+                    ShowProfiles();
+                    break;
+                case "diagnose" when session is null:
+                    var host = Optional(input,"host",300);
+                    var server = string.IsNullOrWhiteSpace(host) ? diagnosticServer : DiagnosticOrigin(host);
+                    if (server == null) throw new FormatException("Indique un serveur ou importe un QR pour commencer.");
+                    Target(server);
+                    await ConnectionDiagnostics.Run(server,input.GetProperty("direct").GetBoolean(),TraceConnection,token);
+                    break;
+                case "dnsAdapters" when session is null:
+                    Post("dnsAdapters",AdapterDns.List());
+                    break;
+                case "dnsApply" or "dnsRestore" when session is null:
+                    try { TraceConnection(await AdapterDns.Change(Guid.Parse(Required(input,"adapter",40)),action=="dnsRestore",this)); }
+                    finally { Post("dnsAdapters",AdapterDns.List()); }
+                    break;
+                case "webChats":
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                        new UriBuilder("https://" + Session().ServerHost) { Path = "/carbonio/chats" }.Uri.AbsoluteUri) { UseShellExecute = true });
                     break;
                 case "folders":
                     Post("folders", await Session().ReadFolders(token));
@@ -360,7 +399,7 @@ internal sealed partial class DesktopWindow : Form
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException or
                                    OperationCanceledException or IOException or UnauthorizedAccessException or
-                                   CryptographicException or FormatException or ArgumentException)
+                                   CryptographicException or FormatException or ArgumentException or System.ComponentModel.Win32Exception or System.Net.NetworkInformation.NetworkInformationException)
         {
             if (ex is MailServerException { Status: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden }) verifyAfter = DateTime.MinValue;
             if (!IsDisposed)
@@ -376,7 +415,50 @@ internal sealed partial class DesktopWindow : Form
         }
     }
 
-    private async Task ResumeSession(CancellationToken token)
+    private readonly Queue<string> connectionJournal = new();
+    private Uri? diagnosticServer;
+
+private void TraceConnection(string message)
+	{
+		connectionJournal.Enqueue($"{DateTime.Now:HH:mm:ss}  {message}");
+		while (connectionJournal.Count > 160)
+		{
+			connectionJournal.Dequeue();
+		}
+		Post("connectionLog", connectionJournal.ToArray());
+	}
+
+	private void ShowProfiles()
+	{
+		Post("connectionProfiles", (from p in SessionStore.Profiles()
+			select new
+			{
+				Id = p.Id,
+				host = p.Server.Authority,
+				label = $"{p.Username} · {p.Server.Authority} · {p.Updated.ToLocalTime():dd/MM/yyyy HH:mm}"
+			}).ToArray());
+	}
+
+	private static Uri DiagnosticOrigin(string value)
+	{
+		if (!value.Contains("://"))
+		{
+			value = "https://" + value;
+		}
+		if (!Uri.TryCreate(value, UriKind.Absolute, out var result) || result.Scheme != "https" || result.UserInfo.Length != 0 || result.AbsolutePath != "/" || result.Query.Length != 0 || result.Fragment.Length != 0)
+		{
+			throw new FormatException("Indique uniquement le nom HTTPS du serveur Carbonio.");
+		}
+		return result;
+	}
+
+	private void Target(Uri server)
+	{
+		diagnosticServer = server;
+		Post("connectionHost", server.Authority);
+	}
+
+	private async Task ResumeSession(CancellationToken token, bool? direct = null)
     {
         SavedSession? saved;
         try
@@ -395,6 +477,13 @@ internal sealed partial class DesktopWindow : Form
             return;
         }
 
+        Target(saved.Server);
+        if (saved.Username != null && saved.MobileKey != null) {
+            SessionStore.Remember(new CarbonioQrCredentials(saved.Server,saved.Username,saved.MobileKey));
+            ShowProfiles();
+        }
+        if (direct.HasValue) saved = saved with { Direct = direct.Value };
+        TraceConnection("Reprise de session · " + (saved.Direct ? "direct" : "proxy système"));
         var candidate = MobileSession.Resume(saved);
         try
         {
@@ -403,10 +492,13 @@ internal sealed partial class DesktopWindow : Form
         }
         catch (MailServerException ex) when (ex.Status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
+            TraceConnection(ConnectionDiagnostics.Explain(ex));
             Post("signedOut", new { status = "Carbonio a refusé la reconnexion. Réessaie ou importe un nouveau QR si la clé a été révoquée.", retry = true });
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or InvalidOperationException)
         {
+            TraceConnection(ConnectionDiagnostics.Explain(ex));
+            await ConnectionDiagnostics.Run(saved.Server,saved.Direct,TraceConnection,token);
             Post("signedOut", new
             {
                 status = ex is InvalidOperationException ? ex.Message : "Impossible de reprendre la session. Réessaie lorsque le serveur est accessible.",
@@ -420,7 +512,7 @@ internal sealed partial class DesktopWindow : Form
         }
     }
 
-    private async Task Login(CancellationToken token)
+    private async Task Login(CancellationToken token, bool direct)
     {
         CarbonioQrCredentials? credential;
         using (var dialog = new QrImportDialog())
@@ -434,15 +526,31 @@ internal sealed partial class DesktopWindow : Form
                 "Confirmer le serveur Carbonio", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK)
             return;
 
-        var candidate = new MobileSession(credential.Server);
+        SessionStore.Remember(credential);
+        ShowProfiles();
+        await ConnectCredential(credential,direct,token);
+    }
+
+    private async Task ConnectCredential(CarbonioQrCredentials credential, bool direct, CancellationToken token)
+    {
+        Target(credential.Server);
+        TraceConnection("Connexion à " + credential.Server.Authority + (direct ? " · direct" : " · proxy système"));
+        var candidate = new MobileSession(credential.Server,direct);
         try
         {
             var methods = await candidate.BeginLogin(credential, token);
-            credential = null;
+            TraceConnection(methods == null ? "Authentification mobile acceptée." : "Second facteur demandé.");
             if (methods != null) await ValidateOtp(candidate, methods, token);
 
             var account = await candidate.VerifyAccount(token);
             Activate(candidate, account);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException or InvalidOperationException)
+        {
+            TraceConnection(ConnectionDiagnostics.Explain(ex));
+            if (ex is not InvalidOperationException)
+                await ConnectionDiagnostics.Run(credential.Server, direct, TraceConnection, token);
+            throw;
         }
         finally
         {

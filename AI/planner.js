@@ -5,7 +5,7 @@ const pad=n=>String(n).padStart(2,'0');
 const dayKey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const localTime=d=>dayKey(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
 const kinds=['Événement','Échéance','Rappel','Tâche','Visio','Engagement','Relance'];
-const screens=['agenda','today','plan','meets','docs','search','log'];
+const screens=['tasks','agenda','today','plan','meets','docs','search','log'];
 export function weekOf(date){
   const monday=new Date(date);monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
   return dayKey(monday);
@@ -334,7 +334,7 @@ export function createPlanner(api){
   function render(){
     if(!screens.includes(view))return;
     const area=root();area.replaceChildren();const all=storedRows(), today=dayKey(new Date()), now=localTime(new Date());
-    const names={agenda:'Agenda',today:'Aujourd’hui',plan:'Propositions à valider',meets:'Visios',docs:'Documents',search:'Recherche unifiée',log:'Journal des décisions'};
+    const names={tasks:'Tâches',agenda:'Agenda',today:'Aujourd’hui',plan:'Propositions à valider',meets:'Visios',docs:'Documents',search:'Recherche unifiée',log:'Journal des décisions'};
     area.append(node('h3',names[view]));
     if(notice){const info=node('p',notice);info.role='status';area.append(info);}
     if(view==='agenda'){calendar(area,all);return;}
@@ -373,7 +373,10 @@ export function createPlanner(api){
           const body=p.text?.[doc.part]||'';
           const key=r.id+':'+(doc.part||doc.name);
           if(!semantic.has(key)&&!matches(doc.name+' '+r.subject+' '+body))continue;
-          add('',()=>{const c=node('article');c.append(node('strong',doc.name),mailHeader(r));if(doc.part)c.append(button(body?'Réindexer le contenu':'Indexer le texte / OCR',async()=>{
+          add('',()=>{const c=node('article');c.append(node('strong',doc.name),mailHeader(r));if(doc.part && /\.(pdf|png|jpe?g|gif|webp)$/i.test(doc.name))
+            c.append(button('Ouvrir l’aperçu',()=>api.preview(r.id,doc)));
+          if(doc.part)c.append(button('Télécharger',()=>api.download(r.id,doc)));
+          if(doc.part)c.append(button(body?'Réindexer le contenu':'Indexer le texte / OCR',async()=>{
             const gen=api.generation(),txt=await api.indexPart(r.id,doc.part,doc.name);
             if(gen!==api.generation())return;if(!txt.trim())throw Error('Aucun texte extrait.');
             await write(r.id,x=>{(x.text??={})[doc.part]=txt.slice(0,120000);});
@@ -382,6 +385,7 @@ export function createPlanner(api){
       }
       for(const item of perMail.get(r.id)||[]){
         if(['done','dismissed'].includes(item.state))continue;
+        if(view==='tasks'&&!['Tâche','Échéance','Engagement','Relance','Rappel'].includes(item.kind))continue;
         if(view==='plan'&&!rowsById.has(r.id))continue;
         if(view==='meets'&&item.kind!=='Visio'||view==='plan'&&!['suggested','automatic'].includes(item.state))continue;
         if(view==='today'&&(!['automatic','accepted'].includes(item.state)||item.calendarHidden||item.snooze>now))continue;
@@ -398,6 +402,22 @@ export function createPlanner(api){
     for(const h of hits.slice(0,limit))area.append(h.draw());
     if(hits.length>limit)area.append(button('Afficher la suite',()=>{limit+=40;}));
   }
-  return {view(v){view=v;limit=40;notice='';render();},reset(){anchor=new Date();mode='month';selected=null;data=new Map();view='';query='';semantic.clear();notice='';indexing=false;signature='';for(const v of screens)document.getElementById('alert-'+v).replaceChildren();},
+  function upcomingToday(now = new Date()) {
+    const today = dayKey(now);
+    return groupedEntries(api.calendarRows())
+      .filter(({ item }) => ['suggested','accepted','automatic'].includes(item.state) &&
+        !item.calendarHidden && item.when?.slice(0,10) === today &&
+        (!item.when.includes('T') || new Date(item.when) >= now))
+      .map(({r,item,key}) => ({ id:r.id, subject:r.subject, kind:item.kind,
+        when:item.when, snooze:item.snooze || '', state:item.state, advance:item.reminderAdvance, key, source:r }))
+      .sort((a,b) => a.when.localeCompare(b.when) || a.subject.localeCompare(b.subject,'fr'));
+  }
+  return {upcomingToday,
+    async setReminderAdvance(key, minutes) {
+      const match = groupedEntries(api.calendarRows()).find(entry => entry.key === key);
+      if (!match) throw Error('Ce rappel n’est plus disponible.');
+      await decision(match.r,match.item,{reminderAdvance:minutes},'Délai de rappel modifié');
+    },
+    view(v){view=v;limit=40;notice='';render();},reset(){anchor=new Date();mode='month';selected=null;data=new Map();view='';query='';semantic.clear();notice='';indexing=false;signature='';for(const v of screens)document.getElementById('alert-'+v).replaceChildren();},
     projection,restore(id,p){data.set(id,p);},override:id=>get(id).rank,refresh(){if(screens.includes(view)){const s=rows().map(r=>r.id+r.priority).join('|')+':'+version;if(signature!==s){signature=s;render();}}}};
 }

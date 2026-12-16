@@ -664,3 +664,96 @@ dialog hr {width:100%;border:0;border-top:1px solid var(--line)}
 .cal-hour {color:var(--muted);font-size:.8rem;text-align:right}
 .cal-slot {min-height:2rem}
 .cal-detail {border:1px solid var(--line);padding:.75rem;border-radius:8px;margin-bottom:.75rem}
+.app {grid-template-columns:3.75rem minmax(0,1fr)}
+.app>header,.app>.status {grid-column:1/-1}
+.app>.columns,#modulePage {grid-column:2;grid-row:3}
+#moduleRail {grid-column:1;grid-row:3;display:flex;flex-direction:column;align-items:center;gap:.45rem;padding:.5rem .2rem;overflow:auto;background:white;border-right:1px solid var(--line)}
+#moduleRail button {flex:none;position:relative;width:2.8rem;height:2.8rem;display:grid;place-items:center;padding:0;border:0;border-radius:.35rem;background:transparent;color:var(--ink)}
+#moduleRail button:hover,#moduleRail button[aria-current=page] {background:var(--carbonio-gray3);color:var(--blue)}
+#moduleRail button:focus-visible {outline:2px solid var(--blue);outline-offset:-2px}
+#moduleRail button:last-child {margin-top:auto}
+#moduleRail svg {width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#mailBadge {position:absolute;right:0;bottom:0;padding:0 .25rem;border-radius:1rem;background:var(--blue);color:white;font-size:.68rem}
+#modulePage {min-width:0;min-height:0;overflow:auto;padding:clamp(.65rem,2vw,2rem);background:white}
+#modulePage>.plan-page {margin:0 auto;max-width:90rem}
+#modulePage form {display:flex;gap:.5rem;flex-wrap:wrap}
+.directory-list {list-style:none;padding:0}
+.directory-list li {display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.7rem 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.app>.columns[hidden],#modulePage[hidden] {display:none!important}
+.sign {overflow:auto;align-items:safe center}
+.sign section {width:min(610px,100%);box-sizing:border-box}
+.sign label {display:grid;gap:.3rem;margin:.75rem 0;text-align:left}
+.connect-tabs {display:flex;gap:.3rem;border-bottom:1px solid var(--line);margin:.7rem 0}
+.connect-tabs [aria-pressed=true] {border-bottom:3px solid var(--blue);color:var(--blue)}
+#diagnosticLines {white-space:pre-wrap;overflow-wrap:anywhere;max-height:30vh;overflow:auto;background:var(--carbonio-gray3);padding:.7rem;text-align:left}
+
+#quickReplies { margin: .5rem 0; }
+#quickReplies summary { color: var(--carbonio-primary); cursor: pointer; }
+.reply-options { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.reply-options:not(:empty) { margin: .65rem 0; }
+.reply-options button { min-height: 36px; overflow-wrap: anywhere; }
+
+#openMailTemplates { justify-self: start; }
+#mailTemplates label { margin-top: .8rem; }
+#mailTemplateResults { min-height: 11rem; }
+#mailTemplateResults option { padding: .3rem; }
+#mailTemplatePreview { margin: .8rem 0; padding: .8rem; background: #eef5fc; border-radius: 6px; }
+#mailTemplateText { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Navigation et actions de l’assistant de priorisation. */
+#alertPanel .alert-nav { gap: .35rem; padding: .7rem 1rem; background: #edf4fc; }
+#alertPanel .alert-nav button {
+  display: inline-flex; align-items: center; gap: .4rem;
+  color: #355a79; background: #fff; border: 1px solid #d5e4f2;
+  border-radius: 7px; padding: .55rem .7rem; font-weight: 500;
+}
+#alertPanel .alert-nav svg { width: 18px; height: 18px; flex: none; }
+#alertPanel .alert-nav button[aria-pressed=true] {
+  background: #286fc2; border-color: #286fc2; color: #fff;
+  box-shadow: none; font-weight: 600;
+}
+#alertPanel .alert-nav button:hover { border-color: #4a88ca; }
+#alertPanel .alert-main button, #alertPanel .alert-aside button,
+#alertPanel .alert-page button {
+  color: #245c98; background: #eaf3fd; border: 1px solid #a9cbea;
+  border-radius: 6px;
+}
+#alertPanel .alert-main button:hover, #alertPanel .alert-aside button:hover,
+#alertPanel .alert-page button:hover { background: #d7eafe; }
+#alertPanel #scanAlerts, #alertPanel #alertChat button {
+  color: #fff; background: #286fc2; border-color: #286fc2;
+}
+#alertPanel #scanAlerts:hover, #alertPanel #alertChat button:hover { background: #205da6; }
+#alertPanel button:focus-visible { outline: 3px solid #f4a728; outline-offset: 2px; }
+#alertPanel button:disabled { opacity: .55; cursor: default; }
+
+.recipient-details { margin: .4rem 1rem; color: var(--muted); }
+.recipient-details summary, .conversation-group summary { cursor: pointer; color: var(--blue); }
+.recipient-details .recipients { margin: .5rem 0; overflow-wrap: anywhere; }
+.conversation-group { border-bottom: 1px solid var(--line); }
+.conversation-group summary { padding: .5rem 1rem .5rem 4.5rem; font-size: .85rem; }
+.conversation-group details .row { padding-left: 1.5rem; }
+.attachment-entry { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; overflow-wrap: anywhere; }
+.compose-heading { display: flex; align-items: center; gap: .75rem; }
+.compose-heading button { font-size: 1.25rem; }
+
+.attachment-entry button {
+  appearance: none; background: transparent; border: 0; padding: .2rem .25rem;
+  color: #225ca8; text-decoration: underline; cursor: pointer; font: inherit;
+}
+.attachment-entry button:hover { color: #113d70; }
+.attachment-entry button:focus-visible { outline: 2px solid #286fc2; outline-offset: 2px; }
+.app.reminders-open { grid-template-columns: 3.75rem minmax(0,1fr) minmax(240px,300px); }
+#dailyReminders { grid-column: 3; grid-row: 3; padding: 1rem; overflow: auto; min-width: 0; background: #f3f7fc; border-left: 1px solid #d5e4f2; }
+#dailyReminders[hidden] { display: none; }
+.daily-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+.daily-heading h2 { font-size:1rem; margin:0; }
+.daily-heading button { background:transparent; border:0; font-size:1.2rem; }
+.daily-item { background:white; border:1px solid #d5e4f2; border-left:3px solid #367cc4; border-radius:6px; margin:.6rem 0; padding:.7rem; overflow-wrap:anywhere; }
+.daily-item strong, .daily-item small { display:block; }
+.daily-item small { margin-top:.3rem; color:#49657e; }
+.daily-item button { color:#225ca8; padding:.3rem 0; background:transparent; border:0; text-decoration:underline; }
+@media(max-width:900px) {
+  .app.reminders-open { grid-template-columns:3.75rem minmax(0,1fr); }
+  #dailyReminders { grid-column:2; justify-self:end; z-index:5; width:min(300px,85%); box-sizing:border-box; box-shadow:0 6px 24px #213c5830; }
+}

@@ -1,4 +1,61 @@
-# Carbonio Desktop pour Windows — 0.6.0-preview.6
+# Carbonio Desktop — 0.7.7.7
+
+[Français](#français) · [English](#english)
+
+## Français
+
+Carbonio Desktop est un client Windows pour Carbonio avec une aide locale à l’organisation. Les exemples ci-dessous sont **entièrement fictifs**.
+
+### Fonctionnalités de la 0.7.7.7
+
+- **Messagerie** — connexion par QR, profils protégés par Windows, dossiers repliables, filtres, colonnes ajustables et regroupement des conversations présentes sur la page courante. Les destinataires et certaines listes citées dans les réponses se déplient à la demande.
+- **Rédaction** — mise en forme, signatures, réponses rapides et 160 modèles français consultables hors ligne, avec recherche et favoris. Le retour depuis un message modifié demande son enregistrement dans les brouillons Carbonio.
+- **Assistant de rédaction** — Chocolatine 2 Q4_K_M se télécharge séparément dans les options, après choix de l’utilisateur. Le brouillon proposé doit être relu et inséré manuellement. Un contrôle signale certaines références alphanumériques omises, ainsi que certains champs à compléter.
+- **Priorités et agenda** — analyse locale des mails, niveaux de priorité, choix des dossiers, suivi des décisions, vues agenda, tâches, visios et documents. Les événements détectés peuvent apparaître automatiquement dans l’agenda local et être retirés. Vérifiez les dates et propositions.
+- **Rappels du jour** — panneau latéral facultatif, avance par défaut de 30 minutes ajustable globalement ou par rappel et notifications Windows facultatives pendant que l’application est ouverte. Les activités dont l’heure est passée ne sont plus proposées pour la journée.
+- **Pièces jointes** — téléchargement des pièces détectées et aperçu des PDF et images compatibles. La recherche dans les documents et l’OCR nécessitent leur indexation.
+- **Connexion et réseau** — journal DNS, TCP et HTTPS, choix entre proxy système et connexion directe, profils mémorisés et restauration des DNS IPv4 depuis l’écran de connexion.
+
+### Captures de démonstration
+
+Ces captures ont été produites avec des noms, adresses et contenus fictifs. L’agenda et les alertes affichés sont des exemples de présentation.
+
+![Messagerie de démonstration](docs/images/messagerie.png)
+![Assistant de priorisation](docs/images/alertes.png)
+![Agenda de démonstration](docs/images/agenda.png)
+![Rappels du jour](docs/images/rappels.png)
+![Rédaction assistée](docs/images/redaction.png)
+
+### État et installation
+
+Le code de la version 0.7.7.7 cible Windows x64, .NET 10 et WebView2. L’EXE 0.7.7.7 produit pour les essais est **non signé**. Les notifications, les aperçus et les parcours complets avec un serveur Carbonio réel restent à confirmer sur Windows. Le modèle de rédaction représente environ 2,50 Go et son téléchargement est facultatif. Les recommandations de l’IA peuvent contenir des erreurs ou omettre des informations.
+
+Les versions précédemment publiées sont disponibles dans [GitHub Releases](https://github.com/D-Synx/CarbonioDesktop/releases). Les instructions de compilation et le diagnostic réseau sont détaillés ci-dessous.
+
+## English
+
+Carbonio Desktop is a Windows client for Carbonio with local tools for organizing email. **All screenshots use fictional data.**
+
+### Features in 0.7.7.7
+
+- **Mail** — QR sign-in, Windows-protected profiles, collapsible folders, filters, resizable panes and conversation grouping within the currently loaded page. Recipient lists and some quoted recipient headers can be expanded when needed.
+- **Compose** — formatting, signatures, quick replies and 160 offline French email templates with search and favorites. Returning from a modified composition saves it as a Carbonio draft.
+- **Writing assistant** — Chocolatine 2 Q4_K_M is an optional separate download. Review and insert the generated draft yourself. Checks flag some missing alphanumeric references and unfilled placeholders.
+- **Priorities and calendar** — local mail analysis, priority levels, folder selection, decision history, calendar, tasks, video meetings and documents. Detected events can be added automatically to the local calendar and removed. Review proposed dates and actions.
+- **Today’s reminders** — optional right-hand panel, 30-minute default lead time adjustable globally or per reminder, and optional Windows notifications while the application is open. Timed activities already in the past are omitted.
+- **Attachments** — download detected attachments and preview supported PDF and image files. Document text search and OCR require indexing.
+- **Connection diagnostics** — DNS, TCP and HTTPS checks, system-proxy or direct connection, remembered profiles and IPv4 DNS restoration from the sign-in screen.
+
+### Build and verification
+
+The 0.7.7.7 source targets Windows x64, .NET 10 and WebView2. The test executable is **unsigned**. Windows notifications, previews and complete workflows against a real Carbonio server still require Windows validation. The optional writing model is approximately 2.50 GB. AI suggestions can omit or misinterpret information.
+
+Run the preparation and publish commands in the **Compilation** section below. The network diagnostic and DNS restoration steps are documented in French in the same file. Previously published builds are available under [GitHub Releases](https://github.com/D-Synx/CarbonioDesktop/releases).
+
+---
+
+## Documentation détaillée en français
+
 
 Carbonio Desktop est un client de messagerie Windows x64 qui se connecte à un compte Carbonio par QR code. Son assistant local aide à répondre à deux questions : **que dois-je traiter cette semaine, et quels rendez-vous arrivent ensuite ?**
 
@@ -8,6 +65,12 @@ Carbonio Desktop est un client de messagerie Windows x64 qui se connecte à un c
 - [Même version au format ZIP](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.6.0-preview.6/CarbonioDesktop-0.6.0-preview.6.zip)
 
 La preview.6 est distribuée sans signature Authenticode. SHA-256 de l’exécutable : `c2186860f06e70ba445c572b2af8096299275ec15664f8018d54142cb0b58271`. La [preview.3 signée](https://github.com/D-Synx/CarbonioDesktop/releases/tag/v0.6.0-preview.3) reste disponible.
+
+## Rédaction locale dans la 0.7.0-preview.2
+
+Dans **Paramètres → IA locale → Rédaction des mails**, cliquez sur **Télécharger Chocolatine 2**. Le modèle français Chocolatine‑2‑4B‑Instruct‑DPO‑v2.1, quantifié en i1‑Q4_K_M, occupe 2 497 280 832 octets. L’application télécharge le GGUF depuis Hugging Face à la demande et vérifie son SHA‑256 avant de l’activer. Le stockage se trouve dans `%LOCALAPPDATA%\CarbonioDesktop\Models`.
+
+Dans un brouillon, ouvrez **Aide à la rédaction**, indiquez éventuellement une consigne puis choisissez **Proposer un texte**. Après téléchargement, le processeur du PC génère la proposition localement. Le premier chargement peut prendre du temps. Décochez **Utiliser Chocolatine pour la rédaction** pour revenir au fonctionnement précédent. Le réglage de priorité des mails reste indépendant.
 
 ## Diagnostiquer une connexion
 

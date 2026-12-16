@@ -1,0 +1,1282 @@
+[
+  {
+    "id": 1,
+    "rubrique": "Collaboration quotidienne",
+    "destinataire": "Collègue",
+    "cas": "Passage sous condition",
+    "objet": "Disponibilité pour un passage en [salle]",
+    "message": "Bonjour [prénom],\n\nJe peux passer [jour] si tu me confirmes que [salle] est libre. Est-ce que ce créneau te convient ?\n\nBonne journée,"
+  },
+  {
+    "id": 2,
+    "rubrique": "Collaboration quotidienne",
+    "destinataire": "Collègue",
+    "cas": "Prendre en charge une demande",
+    "objet": "Prise en charge de [demande]",
+    "message": "Bonjour [prénom],\n\nMerci pour ton message. Je m’occupe de [demande]. Peux-tu me transmettre [élément nécessaire] ?\n\nBonne journée,"
+  },
+  {
+    "id": 3,
+    "rubrique": "Collaboration quotidienne",
+    "destinataire": "Collègue",
+    "cas": "Se répartir un dossier",
+    "objet": "Répartition du dossier [dossier]",
+    "message": "Bonjour [prénom],\n\nJe te propose de prendre [volet A]. Pourrais-tu traiter [volet B] pour que nous regroupions nos retours ?\n\nBonne journée,"
+  },
+  {
+    "id": 4,
+    "rubrique": "Collaboration quotidienne",
+    "destinataire": "Collègue",
+    "cas": "Demander une relecture",
+    "objet": "Relecture de [texte]",
+    "message": "Bonjour [prénom],\n\nPeux-tu relire [texte], en particulier le passage sur [point] ? Ton regard me serait utile avant l’envoi.\n\nBonne journée,"
+  },
+  {
+    "id": 5,
+    "rubrique": "Collaboration quotidienne",
+    "destinataire": "Collègue",
+    "cas": "Organiser une passation",
+    "objet": "Passation du dossier [dossier]",
+    "message": "Bonjour [prénom],\n\nPeux-tu reprendre [dossier] pendant mon absence ? Le dernier point traité est [étape] et il reste [action].\n\nBonne journée,"
+  },
+  {
+    "id": 6,
+    "rubrique": "Collaboration quotidienne",
+    "destinataire": "Collègue",
+    "cas": "Proposer un échange de créneau",
+    "objet": "Échange de créneau pour [activité]",
+    "message": "Bonjour [prénom],\n\nSerais-tu disponible pour échanger mon créneau de [date A] avec le tien du [date B] ?\n\nBonne journée,"
+  },
+  {
+    "id": 7,
+    "rubrique": "Collaboration quotidienne",
+    "destinataire": "Collègue",
+    "cas": "Remercier pour une intervention",
+    "objet": "Merci pour ton intervention sur [incident]",
+    "message": "Bonjour [prénom],\n\nMerci pour ton aide sur [incident]. Ton intervention a permis de [résultat constaté].\n\nBonne journée,"
+  },
+  {
+    "id": 8,
+    "rubrique": "Collaboration quotidienne",
+    "destinataire": "Collègue",
+    "cas": "Corriger un malentendu",
+    "objet": "Précision au sujet de [sujet]",
+    "message": "Bonjour [prénom],\n\nJe me suis mal exprimé au sujet de [sujet]. Je voulais dire [précision]. Est-ce plus clair ainsi ?\n\nBonne journée,"
+  },
+  {
+    "id": 9,
+    "rubrique": "Collaboration quotidienne",
+    "destinataire": "Collègue",
+    "cas": "Décliner une sollicitation",
+    "objet": "Disponibilité pour [demande]",
+    "message": "Bonjour [prénom],\n\nJe suis déjà mobilisé sur [priorité]. Pour [demande], est-ce que [autre créneau] te conviendrait ?\n\nBonne journée,"
+  },
+  {
+    "id": 10,
+    "rubrique": "Collaboration quotidienne",
+    "destinataire": "Collègue",
+    "cas": "Donner des nouvelles sans promettre",
+    "objet": "Avancement de [étape]",
+    "message": "Bonjour [prénom],\n\nJ’ai avancé sur [étape]. Il me manque encore [élément] pour pouvoir te donner une date fiable.\n\nBonne journée,"
+  },
+  {
+    "id": 11,
+    "rubrique": "Encadrement de proximité",
+    "destinataire": "Supérieur N+1",
+    "cas": "Demander une priorité",
+    "objet": "Priorité entre [dossier A] et [dossier B]",
+    "message": "Bonjour,\n\n[Dossier A] et [dossier B] arrivent à échéance sur le même créneau. Lequel souhaitez-vous que je traite en premier ?\n\nCordialement,"
+  },
+  {
+    "id": 12,
+    "rubrique": "Encadrement de proximité",
+    "destinataire": "Supérieur N+1",
+    "cas": "Faire un point hebdomadaire",
+    "objet": "Point de la semaine sur [action]",
+    "message": "Bonjour,\n\nCette semaine, j’ai terminé [résultat]. Je travaille maintenant sur [action]. J’aurais besoin de votre avis sur [point].\n\nCordialement,"
+  },
+  {
+    "id": 13,
+    "rubrique": "Encadrement de proximité",
+    "destinataire": "Supérieur N+1",
+    "cas": "Signaler un blocage",
+    "objet": "Blocage sur [dossier]",
+    "message": "Bonjour,\n\nLe traitement de [dossier] est bloqué par [fait]. Pourriez-vous m’aider à obtenir [décision ou ressource] ?\n\nCordialement,"
+  },
+  {
+    "id": 14,
+    "rubrique": "Encadrement de proximité",
+    "destinataire": "Supérieur N+1",
+    "cas": "Demander un entretien individuel",
+    "objet": "Demande d’entretien sur [sujet]",
+    "message": "Bonjour,\n\nAuriez-vous un créneau pour échanger sur [sujet] ? Je souhaiterais notamment aborder [point précis].\n\nCordialement,"
+  },
+  {
+    "id": 15,
+    "rubrique": "Encadrement de proximité",
+    "destinataire": "Supérieur N+1",
+    "cas": "Solliciter une autorisation de déplacement",
+    "objet": "Autorisation de déplacement à [lieu]",
+    "message": "Bonjour,\n\nUne intervention à [lieu] est envisagée le [date]. Pouvez-vous m’autoriser à m’y rendre avant que je confirme le déplacement ?\n\nCordialement,"
+  },
+  {
+    "id": 16,
+    "rubrique": "Encadrement de proximité",
+    "destinataire": "Supérieur N+1",
+    "cas": "Proposer une amélioration locale",
+    "objet": "Proposition d’essai sur [périmètre]",
+    "message": "Bonjour,\n\nPour réduire [difficulté], je propose d’essayer [solution] sur [périmètre]. Seriez-vous d’accord pour ce test ?\n\nCordialement,"
+  },
+  {
+    "id": 17,
+    "rubrique": "Encadrement de proximité",
+    "destinataire": "Supérieur N+1",
+    "cas": "Alerter sur la charge",
+    "objet": "Charge de travail et échéance de [dossier]",
+    "message": "Bonjour,\n\nAvec [charge actuelle], je risque de dépasser [échéance]. Pouvons-nous revoir l’ordre des tâches ou le délai ?\n\nCordialement,"
+  },
+  {
+    "id": 18,
+    "rubrique": "Encadrement de proximité",
+    "destinataire": "Supérieur N+1",
+    "cas": "Demander des moyens ponctuels",
+    "objet": "Besoin de renfort pour [mission]",
+    "message": "Bonjour,\n\nPour réaliser [mission], il me faudrait [ressource] pendant [durée]. Son affectation serait-elle possible ?\n\nCordialement,"
+  },
+  {
+    "id": 19,
+    "rubrique": "Encadrement de proximité",
+    "destinataire": "Supérieur N+1",
+    "cas": "Rendre compte après intervention",
+    "objet": "Retour d’intervention sur [équipement]",
+    "message": "Bonjour,\n\nJe suis intervenu sur [équipement]. Le contrôle de [fonction] donne [résultat]. Il reste à vérifier [point].\n\nCordialement,"
+  },
+  {
+    "id": 20,
+    "rubrique": "Encadrement de proximité",
+    "destinataire": "Supérieur N+1",
+    "cas": "Faire valider une réponse sensible",
+    "objet": "Réponse à [destinataire] pour validation",
+    "message": "Bonjour,\n\nAvant de répondre à [destinataire], pourriez-vous relire ma proposition sur [sujet], notamment la formulation de [passage] ?\n\nCordialement,"
+  },
+  {
+    "id": 21,
+    "rubrique": "Coordination entre services",
+    "destinataire": "Supérieur N+2",
+    "cas": "Arbitrer deux services",
+    "objet": "Arbitrage sur [ressource]",
+    "message": "Bonjour,\n\n[Service A] et [service B] ont besoin de [ressource] au même moment. Quel ordre de passage souhaitez-vous retenir ?\n\nCordialement,"
+  },
+  {
+    "id": 22,
+    "rubrique": "Coordination entre services",
+    "destinataire": "Supérieur N+2",
+    "cas": "Solliciter un renfort interservices",
+    "objet": "Renfort demandé pour [activité]",
+    "message": "Bonjour,\n\nL’équipe de [service] aurait besoin d’un renfort sur [activité] pendant [période]. Pourriez-vous examiner cette possibilité ?\n\nCordialement,"
+  },
+  {
+    "id": 23,
+    "rubrique": "Coordination entre services",
+    "destinataire": "Supérieur N+2",
+    "cas": "Remonter un risque de délai",
+    "objet": "Risque de retard sur [projet]",
+    "message": "Bonjour,\n\nLa dépendance à [élément] expose [projet] à un retard. Souhaitez-vous que nous adaptions le calendrier ou le périmètre ?\n\nCordialement,"
+  },
+  {
+    "id": 24,
+    "rubrique": "Coordination entre services",
+    "destinataire": "Supérieur N+2",
+    "cas": "Valider un pilote commun",
+    "objet": "Validation du pilote [solution]",
+    "message": "Bonjour,\n\nNous proposons d’expérimenter [solution] avec [équipes]. Pourriez-vous valider le périmètre et le responsable du suivi ?\n\nCordialement,"
+  },
+  {
+    "id": 25,
+    "rubrique": "Coordination entre services",
+    "destinataire": "Supérieur N+2",
+    "cas": "Désigner un interlocuteur",
+    "objet": "Coordination du dossier [dossier]",
+    "message": "Bonjour,\n\nPlusieurs équipes contribuent à [dossier]. Pourriez-vous désigner la personne chargée de coordonner leurs réponses ?\n\nCordialement,"
+  },
+  {
+    "id": 26,
+    "rubrique": "Coordination entre services",
+    "destinataire": "Supérieur N+2",
+    "cas": "Clarifier une responsabilité",
+    "objet": "Responsabilité de validation de [étape]",
+    "message": "Bonjour,\n\nLe traitement de [étape] se situe entre [service A] et [service B]. Pouvez-vous préciser à qui revient la validation finale ?\n\nCordialement,"
+  },
+  {
+    "id": 27,
+    "rubrique": "Coordination entre services",
+    "destinataire": "Supérieur N+2",
+    "cas": "Présenter un bilan de pilote",
+    "objet": "Bilan de l’essai de [solution]",
+    "message": "Bonjour,\n\nL’essai de [solution] a donné [constat]. Souhaitez-vous le prolonger, l’ajuster ou le clôturer ?\n\nCordialement,"
+  },
+  {
+    "id": 28,
+    "rubrique": "Coordination entre services",
+    "destinataire": "Supérieur N+2",
+    "cas": "Demander une dérogation interne",
+    "objet": "Examen d’une exception pour [situation]",
+    "message": "Bonjour,\n\nLa procédure habituelle prévoit [règle]. Pour [situation], serait-il possible d’examiner une exception limitée à [périmètre] ?\n\nCordialement,"
+  },
+  {
+    "id": 29,
+    "rubrique": "Coordination entre services",
+    "destinataire": "Supérieur N+2",
+    "cas": "Alerter sur une dépendance",
+    "objet": "Coordination des lots [lot A] et [lot B]",
+    "message": "Bonjour,\n\nLa livraison de [lot A] conditionne le démarrage de [lot B]. Pourriez-vous confirmer avec les responsables une date commune ?\n\nCordialement,"
+  },
+  {
+    "id": 30,
+    "rubrique": "Coordination entre services",
+    "destinataire": "Supérieur N+2",
+    "cas": "Proposer une réunion de coordination",
+    "objet": "Point de coordination sur [question]",
+    "message": "Bonjour,\n\nJe propose un point entre [équipes] afin de décider [question]. Souhaitez-vous y participer ou désigner un représentant ?\n\nCordialement,"
+  },
+  {
+    "id": 31,
+    "rubrique": "Direction et décisions transversales",
+    "destinataire": "Supérieur N+3",
+    "cas": "Présenter deux scénarios",
+    "objet": "Orientation à retenir pour [objectif]",
+    "message": "Bonjour,\n\nPour [objectif], deux scénarios sont envisageables : [A] et [B]. Le principal écart porte sur [critère]. Quelle orientation retenez-vous ?\n\nCordialement,"
+  },
+  {
+    "id": 32,
+    "rubrique": "Direction et décisions transversales",
+    "destinataire": "Supérieur N+3",
+    "cas": "Demander une enveloppe budgétaire",
+    "objet": "Budget prévisionnel de [projet]",
+    "message": "Bonjour,\n\nLe besoin estimé pour [projet] est de [montant]. Souhaitez-vous examiner son inscription au budget de [période] ?\n\nCordialement,"
+  },
+  {
+    "id": 33,
+    "rubrique": "Direction et décisions transversales",
+    "destinataire": "Supérieur N+3",
+    "cas": "Signaler un risque multisite",
+    "objet": "Risque commun aux sites [sites]",
+    "message": "Bonjour,\n\n[Constat] concerne [sites] et pourrait affecter [activité]. Je sollicite votre avis sur la mesure commune à retenir.\n\nCordialement,"
+  },
+  {
+    "id": 34,
+    "rubrique": "Direction et décisions transversales",
+    "destinataire": "Supérieur N+3",
+    "cas": "Proposer une politique commune",
+    "objet": "Proposition de règle commune pour [sujet]",
+    "message": "Bonjour,\n\nLes pratiques diffèrent sur [sujet]. Je propose [principe commun]. Pourriez-vous préciser le périmètre à soumettre aux équipes ?\n\nCordialement,"
+  },
+  {
+    "id": 35,
+    "rubrique": "Direction et décisions transversales",
+    "destinataire": "Supérieur N+3",
+    "cas": "Demander un parrain de projet",
+    "objet": "Portage du programme [programme]",
+    "message": "Bonjour,\n\nPour porter [programme] auprès de [directions], pourriez-vous désigner un référent de direction ?\n\nCordialement,"
+  },
+  {
+    "id": 36,
+    "rubrique": "Direction et décisions transversales",
+    "destinataire": "Supérieur N+3",
+    "cas": "Présenter un indicateur dégradé",
+    "objet": "Évolution de [indicateur]",
+    "message": "Bonjour,\n\n[Indicateur] est passé de [valeur A] à [valeur B] sur [période]. Souhaitez-vous une analyse complémentaire sur [hypothèse] ?\n\nCordialement,"
+  },
+  {
+    "id": 37,
+    "rubrique": "Direction et décisions transversales",
+    "destinataire": "Supérieur N+3",
+    "cas": "Échelonner un déploiement",
+    "objet": "Déploiement progressif de [solution]",
+    "message": "Bonjour,\n\nPour limiter [risque], je propose de commencer par [site pilote] avant [autres sites]. Pouvez-vous vous prononcer sur ce phasage ?\n\nCordialement,"
+  },
+  {
+    "id": 38,
+    "rubrique": "Direction et décisions transversales",
+    "destinataire": "Supérieur N+3",
+    "cas": "Demander une revue de continuité",
+    "objet": "Continuité du service [service]",
+    "message": "Bonjour,\n\nUne interruption de [service] aurait un impact sur [activité]. Pourrions-nous faire examiner le dispositif de continuité par [équipe] ?\n\nCordialement,"
+  },
+  {
+    "id": 39,
+    "rubrique": "Direction et décisions transversales",
+    "destinataire": "Supérieur N+3",
+    "cas": "Saisir un comité",
+    "objet": "Saisine du comité sur [sujet]",
+    "message": "Bonjour,\n\nUne décision sur [sujet] dépasse le périmètre de [équipe]. Pouvez-vous proposer son inscription à l’ordre du jour du comité ?\n\nCordialement,"
+  },
+  {
+    "id": 40,
+    "rubrique": "Direction et décisions transversales",
+    "destinataire": "Supérieur N+3",
+    "cas": "Faire trancher un périmètre",
+    "objet": "Périmètre de la prochaine phase de [projet]",
+    "message": "Bonjour,\n\nInclure [fonction] modifierait [coût ou délai]. Souhaitez-vous la maintenir dans la phase actuelle ou la reporter ?\n\nCordialement,"
+  },
+  {
+    "id": 41,
+    "rubrique": "Décision institutionnelle",
+    "destinataire": "Supérieur N+4",
+    "cas": "Solliciter une décision stratégique",
+    "objet": "Décision attendue sur [orientation]",
+    "message": "Bonjour,\n\nLa décision attendue porte sur [orientation]. Son effet principal serait [impact]. Souhaitez-vous retenir cette orientation ?\n\nCordialement,"
+  },
+  {
+    "id": 42,
+    "rubrique": "Décision institutionnelle",
+    "destinataire": "Supérieur N+4",
+    "cas": "Soumettre une note de synthèse",
+    "objet": "Note de synthèse sur [sujet]",
+    "message": "Bonjour,\n\nLa note sur [sujet] présente [enjeu] et [options]. Je sollicite votre position sur [décision précise].\n\nCordialement,"
+  },
+  {
+    "id": 43,
+    "rubrique": "Décision institutionnelle",
+    "destinataire": "Supérieur N+4",
+    "cas": "Demander une position institutionnelle",
+    "objet": "Position de l’établissement sur [question]",
+    "message": "Bonjour,\n\nAvant de répondre à [organisme], pourriez-vous préciser la position de l’établissement sur [question] ?\n\nCordialement,"
+  },
+  {
+    "id": 44,
+    "rubrique": "Décision institutionnelle",
+    "destinataire": "Supérieur N+4",
+    "cas": "Proposer un mandat de négociation",
+    "objet": "Mandat pour les échanges avec [partenaire]",
+    "message": "Bonjour,\n\nUn échange avec [partenaire] est envisagé. Pouvez-vous préciser les limites du mandat concernant [point] ?\n\nCordialement,"
+  },
+  {
+    "id": 45,
+    "rubrique": "Décision institutionnelle",
+    "destinataire": "Supérieur N+4",
+    "cas": "Prioriser deux investissements",
+    "objet": "Priorités d’investissement pour [période]",
+    "message": "Bonjour,\n\nLes investissements [A] et [B] répondent à [besoins]. Les crédits disponibles appellent un choix pour [période]. Quelle priorité retenez-vous ?\n\nCordialement,"
+  },
+  {
+    "id": 46,
+    "rubrique": "Décision institutionnelle",
+    "destinataire": "Supérieur N+4",
+    "cas": "Valider une communication externe",
+    "objet": "Validation du communiqué sur [sujet]",
+    "message": "Bonjour,\n\nLe projet de communication porte sur [sujet] et vise [public]. Souhaitez-vous en autoriser la diffusion après [validation requise] ?\n\nCordialement,"
+  },
+  {
+    "id": 47,
+    "rubrique": "Décision institutionnelle",
+    "destinataire": "Supérieur N+4",
+    "cas": "Signaler un enjeu de continuité majeur",
+    "objet": "Continuité de [mission]",
+    "message": "Bonjour,\n\n[Événement confirmé] affecte [mission]. Les mesures engagées sont [mesures]. Une décision reste nécessaire sur [point].\n\nCordialement,"
+  },
+  {
+    "id": 48,
+    "rubrique": "Décision institutionnelle",
+    "destinataire": "Supérieur N+4",
+    "cas": "Demander un engagement pluriannuel",
+    "objet": "Instruction de l’engagement sur [durée]",
+    "message": "Bonjour,\n\nLe scénario [option] implique un engagement sur [durée]. Souhaitez-vous autoriser son instruction détaillée ?\n\nCordialement,"
+  },
+  {
+    "id": 49,
+    "rubrique": "Décision institutionnelle",
+    "destinataire": "Supérieur N+4",
+    "cas": "Présenter une évaluation indépendante",
+    "objet": "Suites de l’évaluation de [projet]",
+    "message": "Bonjour,\n\nL’évaluation de [projet] relève [constat]. Souhaitez-vous mandater [instance] pour étudier les suites proposées ?\n\nCordialement,"
+  },
+  {
+    "id": 50,
+    "rubrique": "Décision institutionnelle",
+    "destinataire": "Supérieur N+4",
+    "cas": "Clore un programme institutionnel",
+    "objet": "Clôture du programme [programme]",
+    "message": "Bonjour,\n\nLes objectifs de [programme] présentent le bilan suivant : [bilan]. Puis-je soumettre sa clôture et le transfert du suivi à [service] ?\n\nCordialement,"
+  },
+  {
+    "id": 51,
+    "rubrique": "Information, conseils et précisions",
+    "destinataire": "Interlocuteur professionnel",
+    "cas": "Demander une information",
+    "objet": "Renseignement sur [sujet]",
+    "message": "Bonjour,\n\nPour préparer [action], pourriez-vous m’indiquer [information précise] ?\n\nCordialement,"
+  },
+  {
+    "id": 52,
+    "rubrique": "Information, conseils et précisions",
+    "destinataire": "Interlocuteur professionnel",
+    "cas": "Préciser un terme ambigu",
+    "objet": "Précision sur le terme « [terme] »",
+    "message": "Bonjour,\n\nDans votre message, que recouvre exactement « [terme] » ? Cette précision me permettra de traiter [demande].\n\nCordialement,"
+  },
+  {
+    "id": 53,
+    "rubrique": "Information, conseils et précisions",
+    "destinataire": "Interlocuteur professionnel",
+    "cas": "Vérifier une interprétation",
+    "objet": "Confirmation de ma compréhension de [sujet]",
+    "message": "Bonjour,\n\nSi je vous ai bien compris, [reformulation]. Pouvez-vous me confirmer cette lecture avant que je poursuive ?\n\nCordialement,"
+  },
+  {
+    "id": 54,
+    "rubrique": "Information, conseils et précisions",
+    "destinataire": "Interlocuteur professionnel",
+    "cas": "Solliciter un conseil",
+    "objet": "Votre conseil pour [usage]",
+    "message": "Bonjour,\n\nJ’hésite entre [option A] et [option B] pour [usage]. Au regard de [contrainte], laquelle conseilleriez-vous ?\n\nCordialement,"
+  },
+  {
+    "id": 55,
+    "rubrique": "Information, conseils et précisions",
+    "destinataire": "Interlocuteur professionnel",
+    "cas": "Demander la source d’un chiffre",
+    "objet": "Source du chiffre [valeur]",
+    "message": "Bonjour,\n\nPour documenter [dossier], pourriez-vous préciser la source, la période et le périmètre du chiffre [valeur] ?\n\nCordialement,"
+  },
+  {
+    "id": 56,
+    "rubrique": "Information, conseils et précisions",
+    "destinataire": "Interlocuteur professionnel",
+    "cas": "Obtenir une date de référence",
+    "objet": "Date de référence pour [action]",
+    "message": "Bonjour,\n\nPour [action], dois-je retenir la date de [événement A] ou celle de [événement B] ?\n\nCordialement,"
+  },
+  {
+    "id": 57,
+    "rubrique": "Information, conseils et précisions",
+    "destinataire": "Interlocuteur professionnel",
+    "cas": "Faire préciser une unité",
+    "objet": "Unité de mesure de [valeur]",
+    "message": "Bonjour,\n\nLa valeur [valeur] est-elle exprimée en [unité A] ou en [unité B] ? Cela change le calcul de [élément].\n\nCordialement,"
+  },
+  {
+    "id": 58,
+    "rubrique": "Information, conseils et précisions",
+    "destinataire": "Interlocuteur professionnel",
+    "cas": "Demander un exemple concret",
+    "objet": "Exemple attendu pour [situation]",
+    "message": "Bonjour,\n\nAuriez-vous un exemple de [résultat attendu] pour nous aider à appliquer votre consigne à [situation] ?\n\nCordialement,"
+  },
+  {
+    "id": 59,
+    "rubrique": "Information, conseils et précisions",
+    "destinataire": "Interlocuteur professionnel",
+    "cas": "Identifier le bon contact",
+    "objet": "Interlocuteur pour [sujet]",
+    "message": "Bonjour,\n\nQui pourrait me renseigner sur [sujet] au sein de votre service ? Une adresse fonctionnelle conviendrait.\n\nCordialement,"
+  },
+  {
+    "id": 60,
+    "rubrique": "Information, conseils et précisions",
+    "destinataire": "Interlocuteur professionnel",
+    "cas": "Distinguer obligation et préférence",
+    "objet": "Critères attendus pour [livrable]",
+    "message": "Bonjour,\n\nPour [livrable], [critère] est-il indispensable ou simplement souhaitable ? Je pourrai ainsi ajuster la proposition.\n\nCordialement,"
+  },
+  {
+    "id": 61,
+    "rubrique": "Devis, achats et commandes",
+    "destinataire": "Fournisseur",
+    "cas": "Demander un devis initial",
+    "objet": "Demande de devis pour [articles]",
+    "message": "Bonjour,\n\nPourriez-vous chiffrer [quantité et article] pour [usage], en distinguant prix HT, TTC, livraison et délai estimé ?\n\nCordialement,"
+  },
+  {
+    "id": 62,
+    "rubrique": "Devis, achats et commandes",
+    "destinataire": "Fournisseur",
+    "cas": "Comparer deux variantes",
+    "objet": "Variantes à chiffrer pour [besoin]",
+    "message": "Bonjour,\n\nPouvez-vous présenter deux variantes pour [besoin], l’une avec [option A], l’autre avec [option B], afin de faciliter leur comparaison ?\n\nCordialement,"
+  },
+  {
+    "id": 63,
+    "rubrique": "Devis, achats et commandes",
+    "destinataire": "Fournisseur",
+    "cas": "Demander une remise de volume",
+    "objet": "Conditions tarifaires pour [quantité]",
+    "message": "Bonjour,\n\nPour une commande envisagée de [quantité], proposez-vous un tarif dégressif ? Merci de préciser les seuils applicables.\n\nCordialement,"
+  },
+  {
+    "id": 64,
+    "rubrique": "Devis, achats et commandes",
+    "destinataire": "Fournisseur",
+    "cas": "Actualiser un devis expiré",
+    "objet": "Actualisation du devis [référence]",
+    "message": "Bonjour,\n\nLa période de validité du devis [référence] est échue. Pourriez-vous nous transmettre une offre actualisée ?\n\nCordialement,"
+  },
+  {
+    "id": 65,
+    "rubrique": "Devis, achats et commandes",
+    "destinataire": "Fournisseur",
+    "cas": "Clarifier une ligne de devis",
+    "objet": "Détail de la ligne [libellé]",
+    "message": "Bonjour,\n\nÀ quoi correspond la ligne [libellé] du devis [référence] ? Pourriez-vous détailler ce qu’elle comprend ?\n\nCordialement,"
+  },
+  {
+    "id": 66,
+    "rubrique": "Devis, achats et commandes",
+    "destinataire": "Fournisseur",
+    "cas": "Corriger une référence produit",
+    "objet": "Correction de référence sur le devis [référence]",
+    "message": "Bonjour,\n\nLa référence attendue est [référence correcte]. Pouvez-vous corriger la ligne [ligne] et nous retourner le devis révisé ?\n\nCordialement,"
+  },
+  {
+    "id": 67,
+    "rubrique": "Devis, achats et commandes",
+    "destinataire": "Fournisseur",
+    "cas": "Confirmer une commande autorisée",
+    "objet": "Confirmation de commande [référence]",
+    "message": "Bonjour,\n\nJe vous confirme la commande de [articles] selon le bon [référence]. Merci de m’en accuser réception.\n\nCordialement,"
+  },
+  {
+    "id": 68,
+    "rubrique": "Devis, achats et commandes",
+    "destinataire": "Fournisseur",
+    "cas": "Réserver sous réserve d’accord",
+    "objet": "Prolongation de validité du devis [référence]",
+    "message": "Bonjour,\n\nPouvez-vous maintenir votre offre jusqu’au [date] ? La commande reste soumise à [validation].\n\nCordialement,"
+  },
+  {
+    "id": 69,
+    "rubrique": "Devis, achats et commandes",
+    "destinataire": "Fournisseur",
+    "cas": "Annuler une commande en attente",
+    "objet": "Possibilité d’annulation de la commande [référence]",
+    "message": "Bonjour,\n\nSerait-il encore possible d’annuler la commande [référence] ? Merci de confirmer son état et les conditions applicables.\n\nCordialement,"
+  },
+  {
+    "id": 70,
+    "rubrique": "Devis, achats et commandes",
+    "destinataire": "Fournisseur",
+    "cas": "Demander une alternative en rupture",
+    "objet": "Solution de remplacement pour [article]",
+    "message": "Bonjour,\n\nLa référence [article] étant indisponible, pouvez-vous proposer un équivalent compatible avec [contrainte] et préciser l’écart de prix ?\n\nCordialement,"
+  },
+  {
+    "id": 71,
+    "rubrique": "Livraison et réception",
+    "destinataire": "Transporteur ou fournisseur",
+    "cas": "Demander une date de livraison",
+    "objet": "Date de livraison de la commande [référence]",
+    "message": "Bonjour,\n\nPouvez-vous m’indiquer la date prévisionnelle de livraison de la commande [référence] à [site] ?\n\nCordialement,"
+  },
+  {
+    "id": 72,
+    "rubrique": "Livraison et réception",
+    "destinataire": "Transporteur ou fournisseur",
+    "cas": "Obtenir le suivi d’un colis",
+    "objet": "Suivi du colis [référence]",
+    "message": "Bonjour,\n\nDisposez-vous d’un numéro de suivi pour l’expédition [référence] ? Il nous permettra d’organiser la réception.\n\nCordialement,"
+  },
+  {
+    "id": 73,
+    "rubrique": "Livraison et réception",
+    "destinataire": "Transporteur ou fournisseur",
+    "cas": "Fixer un créneau de déchargement",
+    "objet": "Créneau de livraison à [site]",
+    "message": "Bonjour,\n\nPour la livraison à [site], pourriez-vous proposer un créneau compatible avec les horaires [plage] ?\n\nCordialement,"
+  },
+  {
+    "id": 74,
+    "rubrique": "Livraison et réception",
+    "destinataire": "Transporteur ou fournisseur",
+    "cas": "Préciser les conditions d’accès",
+    "objet": "Accès au site [site] pour la livraison",
+    "message": "Bonjour,\n\nL’accès au point de réception se fait par [entrée]. Merci d’appeler [contact professionnel] à votre arrivée.\n\nCordialement,"
+  },
+  {
+    "id": 75,
+    "rubrique": "Livraison et réception",
+    "destinataire": "Transporteur ou fournisseur",
+    "cas": "Changer le lieu de livraison",
+    "objet": "Changement d’adresse pour [référence]",
+    "message": "Bonjour,\n\nLa livraison [référence] peut-elle être redirigée vers [nouveau site] ? Merci de confirmer la faisabilité et le coût éventuel.\n\nCordialement,"
+  },
+  {
+    "id": 76,
+    "rubrique": "Livraison et réception",
+    "destinataire": "Transporteur ou fournisseur",
+    "cas": "Signaler un colis manquant",
+    "objet": "Colis manquant sur le bordereau [référence]",
+    "message": "Bonjour,\n\nLe bordereau [référence] annonce [nombre] colis. Nous en avons reçu [nombre reçu]. Pouvez-vous localiser le solde ?\n\nCordialement,"
+  },
+  {
+    "id": 77,
+    "rubrique": "Livraison et réception",
+    "destinataire": "Transporteur ou fournisseur",
+    "cas": "Signaler un dommage à réception",
+    "objet": "Dommage constaté sur [article]",
+    "message": "Bonjour,\n\nÀ la réception de [article], nous avons constaté [dommage observé]. Quelle procédure devons-nous suivre pour le remplacement ?\n\nCordialement,"
+  },
+  {
+    "id": 78,
+    "rubrique": "Livraison et réception",
+    "destinataire": "Transporteur ou fournisseur",
+    "cas": "Contester une livraison déclarée reçue",
+    "objet": "Vérification de la remise du colis [référence]",
+    "message": "Bonjour,\n\nLe suivi indique « livré », mais notre accueil ne retrouve pas le colis [référence]. Pouvez-vous vérifier le lieu et la preuve de remise ?\n\nCordialement,"
+  },
+  {
+    "id": 79,
+    "rubrique": "Livraison et réception",
+    "destinataire": "Transporteur ou fournisseur",
+    "cas": "Organiser un retour",
+    "objet": "Retour de [article]",
+    "message": "Bonjour,\n\nPour le retour de [article], pouvez-vous fournir la référence de retour, l’étiquette et les consignes d’emballage ?\n\nCordialement,"
+  },
+  {
+    "id": 80,
+    "rubrique": "Livraison et réception",
+    "destinataire": "Transporteur ou fournisseur",
+    "cas": "Confirmer une réception partielle",
+    "objet": "Réception partielle de [commande]",
+    "message": "Bonjour,\n\nNous confirmons la réception de [articles reçus]. Il reste [articles attendus]. Merci de nous indiquer la date du complément.\n\nCordialement,"
+  },
+  {
+    "id": 81,
+    "rubrique": "Demande et gestion documentaire",
+    "destinataire": "Service détenteur",
+    "cas": "Demander une copie",
+    "objet": "Copie de [document]",
+    "message": "Bonjour,\n\nPour instruire [dossier], pourriez-vous me transmettre une copie de [document] dans sa version applicable ?\n\nCordialement,"
+  },
+  {
+    "id": 82,
+    "rubrique": "Demande et gestion documentaire",
+    "destinataire": "Service détenteur",
+    "cas": "Obtenir une attestation",
+    "objet": "Attestation de [objet]",
+    "message": "Bonjour,\n\nPourriez-vous établir une attestation de [objet] pour [usage] et m’indiquer comment la récupérer ?\n\nCordialement,"
+  },
+  {
+    "id": 83,
+    "rubrique": "Demande et gestion documentaire",
+    "destinataire": "Service détenteur",
+    "cas": "Réclamer une page manquante",
+    "objet": "Page manquante dans [référence]",
+    "message": "Bonjour,\n\nLe document [référence] passe de la page [A] à la page [B]. Pourriez-vous m’adresser la page manquante ?\n\nCordialement,"
+  },
+  {
+    "id": 84,
+    "rubrique": "Demande et gestion documentaire",
+    "destinataire": "Service détenteur",
+    "cas": "Demander un format modifiable",
+    "objet": "Version modifiable de [document]",
+    "message": "Bonjour,\n\nPour intégrer [élément] au dossier, serait-il possible d’obtenir [document] en format modifiable ?\n\nCordialement,"
+  },
+  {
+    "id": 85,
+    "rubrique": "Demande et gestion documentaire",
+    "destinataire": "Service détenteur",
+    "cas": "Demander une version accessible",
+    "objet": "Version accessible de [document]",
+    "message": "Bonjour,\n\nPour permettre la lecture de [document], disposez-vous d’une version texte ou d’un PDF accessible ?\n\nCordialement,"
+  },
+  {
+    "id": 86,
+    "rubrique": "Demande et gestion documentaire",
+    "destinataire": "Service détenteur",
+    "cas": "Identifier la version de référence",
+    "objet": "Version applicable de [document]",
+    "message": "Bonjour,\n\nNous disposons des versions [A] et [B] de [document]. Laquelle doit servir de référence pour [usage] ?\n\nCordialement,"
+  },
+  {
+    "id": 87,
+    "rubrique": "Demande et gestion documentaire",
+    "destinataire": "Service détenteur",
+    "cas": "Rectifier une erreur documentaire",
+    "objet": "Rectification du champ [champ]",
+    "message": "Bonjour,\n\nDans [document], le champ [champ] indique [valeur]. Pourriez-vous vérifier et, si nécessaire, le remplacer par [valeur attendue] ?\n\nCordialement,"
+  },
+  {
+    "id": 88,
+    "rubrique": "Demande et gestion documentaire",
+    "destinataire": "Service détenteur",
+    "cas": "Obtenir une signature",
+    "objet": "Signature de [document]",
+    "message": "Bonjour,\n\nPour finaliser [dossier], pourriez-vous signer [document] à l’emplacement [repère] et le retourner via [canal] ?\n\nCordialement,"
+  },
+  {
+    "id": 89,
+    "rubrique": "Demande et gestion documentaire",
+    "destinataire": "Service détenteur",
+    "cas": "Demander une règle de conservation",
+    "objet": "Conservation des documents de [catégorie]",
+    "message": "Bonjour,\n\nQuelle durée et quel emplacement de conservation appliquez-vous à [catégorie de document] ?\n\nCordialement,"
+  },
+  {
+    "id": 90,
+    "rubrique": "Demande et gestion documentaire",
+    "destinataire": "Service détenteur",
+    "cas": "Organiser un archivage",
+    "objet": "Archivage du dossier [référence]",
+    "message": "Bonjour,\n\nLe dossier [référence] est prêt pour l’archivage. Pouvez-vous confirmer l’emplacement prévu et la personne chargée du dépôt ?\n\nCordialement,"
+  },
+  {
+    "id": 91,
+    "rubrique": "Partage, diffusion et confidentialité",
+    "destinataire": "Collaborateur ou partenaire",
+    "cas": "Partager un lien en lecture",
+    "objet": "Accès en lecture à [document]",
+    "message": "Bonjour,\n\nVous trouverez [document] à cette adresse : [lien]. L’accès prévu est en lecture pour [destinataires].\n\nCordialement,"
+  },
+  {
+    "id": 92,
+    "rubrique": "Partage, diffusion et confidentialité",
+    "destinataire": "Collaborateur ou partenaire",
+    "cas": "Inviter à une coédition",
+    "objet": "Contribution à [document]",
+    "message": "Bonjour,\n\nPour travailler sur [document], pouvez-vous compléter la rubrique [partie] dans [lien] avant [date souhaitée] ?\n\nCordialement,"
+  },
+  {
+    "id": 93,
+    "rubrique": "Partage, diffusion et confidentialité",
+    "destinataire": "Collaborateur ou partenaire",
+    "cas": "Demander un droit de lecture",
+    "objet": "Demande d’accès à [document]",
+    "message": "Bonjour,\n\nJe dois consulter [document] pour [mission]. Pouvez-vous m’accorder un accès en lecture sur [compte professionnel] ?\n\nCordialement,"
+  },
+  {
+    "id": 94,
+    "rubrique": "Partage, diffusion et confidentialité",
+    "destinataire": "Collaborateur ou partenaire",
+    "cas": "Signaler un lien expiré",
+    "objet": "Renouvellement du lien vers [document]",
+    "message": "Bonjour,\n\nLe lien vers [document] indique que l’accès a expiré. Pourriez-vous renouveler le partage pour [destinataire] ?\n\nCordialement,"
+  },
+  {
+    "id": 95,
+    "rubrique": "Partage, diffusion et confidentialité",
+    "destinataire": "Collaborateur ou partenaire",
+    "cas": "Restreindre un partage",
+    "objet": "Droits de partage de [document]",
+    "message": "Bonjour,\n\nLa liste de diffusion de [document] doit être limitée à [groupe]. Pouvez-vous vérifier les droits et confirmer la modification ?\n\nCordialement,"
+  },
+  {
+    "id": 96,
+    "rubrique": "Partage, diffusion et confidentialité",
+    "destinataire": "Collaborateur ou partenaire",
+    "cas": "Retirer une ancienne version",
+    "objet": "Mise à jour du lien vers [document]",
+    "message": "Bonjour,\n\nLe document [ancienne version] a été remplacé par [nouvelle version]. Pourriez-vous mettre à jour le lien diffusé à [public] ?\n\nCordialement,"
+  },
+  {
+    "id": 97,
+    "rubrique": "Partage, diffusion et confidentialité",
+    "destinataire": "Collaborateur ou partenaire",
+    "cas": "Demander une version anonymisée",
+    "objet": "Copie anonymisée de [document]",
+    "message": "Bonjour,\n\nAvant le partage avec [public], pourriez-vous fournir une copie de [document] dont les données nominatives ont été retirées ?\n\nCordialement,"
+  },
+  {
+    "id": 98,
+    "rubrique": "Partage, diffusion et confidentialité",
+    "destinataire": "Demandeur habilité",
+    "cas": "Autoriser une diffusion ciblée",
+    "objet": "Accord de diffusion pour [groupe]",
+    "message": "Bonjour,\n\nJ’autorise le partage de [document] avec [groupe] pour [usage]. Merci de me consulter pour toute autre diffusion.\n\nCordialement,"
+  },
+  {
+    "id": 99,
+    "rubrique": "Partage, diffusion et confidentialité",
+    "destinataire": "Collaborateur ou partenaire",
+    "cas": "Demander un canal sécurisé",
+    "objet": "Transmission sécurisée de [type de pièce]",
+    "message": "Bonjour,\n\nQuel canal sécurisé préconisez-vous pour transmettre [type de pièce] aux seules personnes habilitées ?\n\nCordialement,"
+  },
+  {
+    "id": 100,
+    "rubrique": "Partage, diffusion et confidentialité",
+    "destinataire": "Collaborateur ou partenaire",
+    "cas": "Recueillir des annotations",
+    "objet": "Commentaires attendus sur [document]",
+    "message": "Bonjour,\n\nPour centraliser les retours sur [document], pourriez-vous déposer vos commentaires dans [emplacement] en indiquant la section concernée ?\n\nCordialement,"
+  },
+  {
+    "id": 101,
+    "rubrique": "Matériel, prêts et inventaire",
+    "destinataire": "Gestionnaire de parc",
+    "cas": "Demander un prêt",
+    "objet": "Prêt de [matériel]",
+    "message": "Bonjour,\n\nSerait-il possible d’emprunter [matériel] du [début] au [fin] pour [usage] ?\n\nCordialement,"
+  },
+  {
+    "id": 102,
+    "rubrique": "Matériel, prêts et inventaire",
+    "destinataire": "Gestionnaire de parc",
+    "cas": "Organiser un transfert de matériel",
+    "objet": "Transfert de [matériel] vers [site B]",
+    "message": "Bonjour,\n\nPour le transfert de [matériel et inventaire] de [site A] vers [site B], pouvez-vous confirmer le créneau et la personne qui le réceptionnera ?\n\nCordialement,"
+  },
+  {
+    "id": 103,
+    "rubrique": "Matériel, prêts et inventaire",
+    "destinataire": "Gestionnaire de parc",
+    "cas": "Confirmer une remise",
+    "objet": "Remise de [matériel]",
+    "message": "Bonjour,\n\nLe [date], [matériel] a été remis à [destinataire] avec [accessoires]. Merci de confirmer la prise en charge.\n\nCordialement,"
+  },
+  {
+    "id": 104,
+    "rubrique": "Matériel, prêts et inventaire",
+    "destinataire": "Gestionnaire de parc",
+    "cas": "Prolonger un prêt",
+    "objet": "Prolongation du prêt de [matériel]",
+    "message": "Bonjour,\n\nLe prêt de [matériel] se termine le [date]. Serait-il possible de le prolonger jusqu’au [nouvelle date] ?\n\nCordialement,"
+  },
+  {
+    "id": 105,
+    "rubrique": "Matériel, prêts et inventaire",
+    "destinataire": "Gestionnaire de parc",
+    "cas": "Organiser une restitution",
+    "objet": "Restitution de [matériel]",
+    "message": "Bonjour,\n\nJe souhaite rendre [matériel] le [date]. À quel endroit et à qui dois-je le remettre ?\n\nCordialement,"
+  },
+  {
+    "id": 106,
+    "rubrique": "Matériel, prêts et inventaire",
+    "destinataire": "Gestionnaire de parc",
+    "cas": "Signaler un accessoire absent",
+    "objet": "Accessoire manquant sur le lot [référence]",
+    "message": "Bonjour,\n\nAu contrôle du lot [référence], il manque [accessoire]. Pouvez-vous vérifier s’il a été remis séparément ?\n\nCordialement,"
+  },
+  {
+    "id": 107,
+    "rubrique": "Matériel, prêts et inventaire",
+    "destinataire": "Gestionnaire de parc",
+    "cas": "Corriger une affectation",
+    "objet": "Affectation de [matériel]",
+    "message": "Bonjour,\n\nL’inventaire rattache [matériel] à [ancienne affectation]. Pourriez-vous vérifier son affectation à [nouvelle affectation] ?\n\nCordialement,"
+  },
+  {
+    "id": 108,
+    "rubrique": "Matériel, prêts et inventaire",
+    "destinataire": "Gestionnaire de parc",
+    "cas": "Demander une mise au rebut",
+    "objet": "Sortie d’inventaire de [matériel]",
+    "message": "Bonjour,\n\nLe diagnostic de [matériel] conclut à [constat]. Quelle procédure devons-nous suivre pour sa sortie d’inventaire ?\n\nCordialement,"
+  },
+  {
+    "id": 109,
+    "rubrique": "Matériel, prêts et inventaire",
+    "destinataire": "Gestionnaire de parc",
+    "cas": "Réserver un équipement partagé",
+    "objet": "Réservation de [équipement]",
+    "message": "Bonjour,\n\nPouvez-vous réserver [équipement] pour [activité] le [date et plage horaire] à [lieu] ?\n\nCordialement,"
+  },
+  {
+    "id": 110,
+    "rubrique": "Matériel, prêts et inventaire",
+    "destinataire": "Gestionnaire de parc",
+    "cas": "Signaler une perte",
+    "objet": "Signalement de perte de [équipement]",
+    "message": "Bonjour,\n\nJe ne retrouve plus [équipement] depuis [dernière localisation connue]. Pouvez-vous enregistrer le signalement et m’indiquer la suite ?\n\nCordialement,"
+  },
+  {
+    "id": 111,
+    "rubrique": "Congés, absences et maladie",
+    "destinataire": "Ressources humaines",
+    "cas": "Demander des congés payés",
+    "objet": "Demande de congés du [début] au [fin]",
+    "message": "Bonjour,\n\nJe souhaite poser des congés payés du [début] au [fin]. Pourriez-vous me confirmer si cette période peut être validée ?\n\nCordialement,"
+  },
+  {
+    "id": 112,
+    "rubrique": "Congés, absences et maladie",
+    "destinataire": "Ressources humaines",
+    "cas": "Modifier des congés validés",
+    "objet": "Modification de mes dates de congés",
+    "message": "Bonjour,\n\nSerait-il possible de déplacer mes congés du [ancienne période] au [nouvelle période] ? Je vous remercie de me confirmer la modification.\n\nCordialement,"
+  },
+  {
+    "id": 113,
+    "rubrique": "Congés, absences et maladie",
+    "destinataire": "Ressources humaines",
+    "cas": "Annuler une demande de congé",
+    "objet": "Retrait de ma demande de congé",
+    "message": "Bonjour,\n\nJe souhaite retirer ma demande de congé pour [période]. Pourriez-vous m’en confirmer la prise en compte ?\n\nCordialement,"
+  },
+  {
+    "id": 114,
+    "rubrique": "Congés, absences et maladie",
+    "destinataire": "Ressources humaines",
+    "cas": "Vérifier le solde de congés",
+    "objet": "Solde de congés au [date]",
+    "message": "Bonjour,\n\nPour préparer ma demande, pourriez-vous me confirmer mon solde de congés disponible au [date] ?\n\nCordialement,"
+  },
+  {
+    "id": 115,
+    "rubrique": "Congés, absences et maladie",
+    "destinataire": "Ressources humaines",
+    "cas": "Signaler une absence pour maladie",
+    "objet": "Absence à compter du [date]",
+    "message": "Bonjour,\n\nJe vous informe que je suis absent pour raison de santé [période connue]. Pouvez-vous m’indiquer le canal prévu pour les justificatifs ?\n\nCordialement,"
+  },
+  {
+    "id": 116,
+    "rubrique": "Congés, absences et maladie",
+    "destinataire": "Ressources humaines",
+    "cas": "Transmettre un arrêt de travail",
+    "objet": "Transmission de mon arrêt de travail",
+    "message": "Bonjour,\n\nJe souhaite transmettre mon avis d’arrêt de travail pour la période [dates indiquées]. Pourriez-vous me confirmer les modalités de dépôt sécurisé ?\n\nCordialement,"
+  },
+  {
+    "id": 117,
+    "rubrique": "Congés, absences et maladie",
+    "destinataire": "Ressources humaines",
+    "cas": "Signaler une prolongation d’arrêt",
+    "objet": "Prolongation de mon arrêt de travail",
+    "message": "Bonjour,\n\nMon arrêt de travail est prolongé jusqu’au [date indiquée]. Pouvez-vous me confirmer où transmettre le justificatif de prolongation ?\n\nCordialement,"
+  },
+  {
+    "id": 118,
+    "rubrique": "Congés, absences et maladie",
+    "destinataire": "Ressources humaines",
+    "cas": "Préparer une reprise",
+    "objet": "Reprise prévue le [date]",
+    "message": "Bonjour,\n\nMa reprise est prévue le [date]. Pourriez-vous m’indiquer les démarches à effectuer et la personne à prévenir à mon arrivée ?\n\nCordialement,"
+  },
+  {
+    "id": 119,
+    "rubrique": "Congés, absences et maladie",
+    "destinataire": "Ressources humaines",
+    "cas": "Demander une autorisation d’absence",
+    "objet": "Demande d’autorisation d’absence",
+    "message": "Bonjour,\n\nJe sollicite une autorisation d’absence pour [créneau]. Pourriez-vous m’indiquer le justificatif éventuellement nécessaire ?\n\nCordialement,"
+  },
+  {
+    "id": 120,
+    "rubrique": "Congés, absences et maladie",
+    "destinataire": "Professionnel de santé",
+    "cas": "Demander une consultation médicale",
+    "objet": "Demande de rendez-vous médical",
+    "message": "Bonjour,\n\nSerait-il possible de convenir d’une consultation pour évaluer mon état et, si vous le jugez nécessaire, la pertinence d’un arrêt de travail ?\n\nCordialement,"
+  },
+  {
+    "id": 121,
+    "rubrique": "Administration et parcours professionnel",
+    "destinataire": "Ressources humaines",
+    "cas": "Demander une formation",
+    "objet": "Demande de formation [formation]",
+    "message": "Bonjour,\n\nJe souhaiterais suivre [formation] pour renforcer [compétence] dans le cadre de [mission]. Comment soumettre ma candidature ?\n\nCordialement,"
+  },
+  {
+    "id": 122,
+    "rubrique": "Administration et parcours professionnel",
+    "destinataire": "Ressources humaines",
+    "cas": "Faire corriger un relevé horaire",
+    "objet": "Vérification du pointage du [date]",
+    "message": "Bonjour,\n\nLe relevé du [date] indique [horaire enregistré]. Mon pointage attendu est [horaire]. Pourriez-vous vérifier cet écart ?\n\nCordialement,"
+  },
+  {
+    "id": 123,
+    "rubrique": "Administration et parcours professionnel",
+    "destinataire": "Ressources humaines",
+    "cas": "Demander un ordre de mission",
+    "objet": "Ordre de mission pour [lieu]",
+    "message": "Bonjour,\n\nDans le cadre de [mission] à [lieu] le [date], pourriez-vous établir l’ordre de mission correspondant ?\n\nCordialement,"
+  },
+  {
+    "id": 124,
+    "rubrique": "Administration et parcours professionnel",
+    "destinataire": "Ressources humaines",
+    "cas": "Demander un remboursement",
+    "objet": "Frais de mission à [lieu]",
+    "message": "Bonjour,\n\nJe souhaite soumettre les frais de [nature] engagés pour [mission]. Pouvez-vous préciser les pièces et le canal de dépôt ?\n\nCordialement,"
+  },
+  {
+    "id": 125,
+    "rubrique": "Administration et parcours professionnel",
+    "destinataire": "Ressources humaines",
+    "cas": "Vérifier un bulletin de paie",
+    "objet": "Question sur mon bulletin de [mois]",
+    "message": "Bonjour,\n\nSur le bulletin de [mois], je m’interroge sur la ligne [libellé]. Pourriez-vous m’expliquer son calcul ?\n\nCordialement,"
+  },
+  {
+    "id": 126,
+    "rubrique": "Administration et parcours professionnel",
+    "destinataire": "Ressources humaines",
+    "cas": "Modifier des coordonnées",
+    "objet": "Mise à jour de mon dossier agent",
+    "message": "Bonjour,\n\nJe souhaite mettre à jour mes coordonnées dans mon dossier agent. Quel espace sécurisé dois-je utiliser ?\n\nCordialement,"
+  },
+  {
+    "id": 127,
+    "rubrique": "Administration et parcours professionnel",
+    "destinataire": "Ressources humaines",
+    "cas": "Organiser un accueil de nouvel agent",
+    "objet": "Accueil de [fonction] le [date]",
+    "message": "Bonjour,\n\nL’arrivée de [fonction] est prévue le [date]. Pouvez-vous confirmer les étapes d’accueil et leur répartition ?\n\nCordialement,"
+  },
+  {
+    "id": 128,
+    "rubrique": "Administration et parcours professionnel",
+    "destinataire": "Ressources humaines",
+    "cas": "Préparer un entretien annuel",
+    "objet": "Préparation de mon entretien annuel",
+    "message": "Bonjour,\n\nPour préparer mon entretien du [date], pouvez-vous m’indiquer les documents attendus et les objectifs à examiner ?\n\nCordialement,"
+  },
+  {
+    "id": 129,
+    "rubrique": "Administration et parcours professionnel",
+    "destinataire": "Ressources humaines",
+    "cas": "Demander une attestation employeur",
+    "objet": "Demande d’attestation d’emploi",
+    "message": "Bonjour,\n\nJ’ai besoin d’une attestation d’emploi pour [démarche]. Pouvez-vous m’indiquer son délai de délivrance ?\n\nCordialement,"
+  },
+  {
+    "id": 130,
+    "rubrique": "Administration et parcours professionnel",
+    "destinataire": "Ressources humaines",
+    "cas": "Se renseigner sur un renouvellement",
+    "objet": "Calendrier de renouvellement de mon contrat",
+    "message": "Bonjour,\n\nMon contrat arrive à échéance le [date]. Pourriez-vous m’indiquer le calendrier et les démarches de renouvellement ?\n\nCordialement,"
+  },
+  {
+    "id": 131,
+    "rubrique": "Assistance technique et incidents",
+    "destinataire": "Service informatique",
+    "cas": "Ouvrir un ticket",
+    "objet": "Incident sur [service]",
+    "message": "Bonjour,\n\nSur [poste ou service], [symptôme] se produit depuis [moment]. L’impact observé est [impact]. Pouvez-vous prendre en charge ce signalement ?\n\nCordialement,"
+  },
+  {
+    "id": 132,
+    "rubrique": "Assistance technique et incidents",
+    "destinataire": "Service informatique",
+    "cas": "Compléter un ticket",
+    "objet": "Complément au ticket [numéro]",
+    "message": "Bonjour,\n\nPour le ticket [numéro], voici une précision : [observation]. Elle apparaît lorsque [condition].\n\nCordialement,"
+  },
+  {
+    "id": 133,
+    "rubrique": "Assistance technique et incidents",
+    "destinataire": "Service informatique",
+    "cas": "Signaler une panne intermittente",
+    "objet": "Dysfonctionnement intermittent de [service]",
+    "message": "Bonjour,\n\n[Service] fonctionne par intermittence sur [périmètre]. Les créneaux observés sont [horaires]. Quelles vérifications seraient utiles ?\n\nCordialement,"
+  },
+  {
+    "id": 134,
+    "rubrique": "Assistance technique et incidents",
+    "destinataire": "Service informatique",
+    "cas": "Comparer deux connexions",
+    "objet": "Diagnostic de connexion Carbonio",
+    "message": "Bonjour,\n\nSur [poste], Carbonio fonctionne avec WARP et échoue sans WARP. Pouvez-vous comparer les résultats DNS, TCP et HTTPS de ces deux essais ?\n\nCordialement,"
+  },
+  {
+    "id": 135,
+    "rubrique": "Assistance technique et incidents",
+    "destinataire": "Service informatique",
+    "cas": "Demander une intervention sur site",
+    "objet": "Intervention à prévoir sur [site]",
+    "message": "Bonjour,\n\nUne intervention sur [équipement] à [lieu] semble nécessaire pour [motif]. Quel créneau pouvez-vous proposer ?\n\nCordialement,"
+  },
+  {
+    "id": 136,
+    "rubrique": "Assistance technique et incidents",
+    "destinataire": "Service informatique",
+    "cas": "Prévenir d’une maintenance",
+    "objet": "Maintenance de [service] le [date]",
+    "message": "Bonjour,\n\nUne maintenance de [service] est prévue le [date] sur [créneau]. L’impact attendu est [impact]. Pour toute difficulté, contactez [point de contact].\n\nCordialement,"
+  },
+  {
+    "id": 137,
+    "rubrique": "Assistance technique et incidents",
+    "destinataire": "Service informatique",
+    "cas": "Demander une sauvegarde avant changement",
+    "objet": "Sauvegarde avant intervention sur [système]",
+    "message": "Bonjour,\n\nAvant l’intervention sur [système], pouvez-vous confirmer la disponibilité d’une sauvegarde et le point de restauration prévu ?\n\nCordialement,"
+  },
+  {
+    "id": 138,
+    "rubrique": "Assistance technique et incidents",
+    "destinataire": "Service informatique",
+    "cas": "Confirmer un rétablissement observé",
+    "objet": "Vérification du rétablissement de [fonction]",
+    "message": "Bonjour,\n\nÀ [heure], le test de [fonction] sur [poste] a réussi. Pouvez-vous vérifier le résultat de votre côté avant la clôture du ticket ?\n\nCordialement,"
+  },
+  {
+    "id": 139,
+    "rubrique": "Assistance technique et incidents",
+    "destinataire": "Service informatique",
+    "cas": "Rouvrir un incident",
+    "objet": "Réouverture du ticket [numéro]",
+    "message": "Bonjour,\n\nLe symptôme du ticket [numéro] est réapparu le [date]. Pourriez-vous rouvrir le dossier avec l’observation suivante : [fait] ?\n\nCordialement,"
+  },
+  {
+    "id": 140,
+    "rubrique": "Assistance technique et incidents",
+    "destinataire": "Service informatique",
+    "cas": "Signaler un mail suspect",
+    "objet": "Signalement d’un message suspect",
+    "message": "Bonjour,\n\nJ’ai reçu un message intitulé [objet] présentant [indice observé]. Pouvez-vous me préciser la procédure de signalement interne ?\n\nCordialement,"
+  },
+  {
+    "id": 141,
+    "rubrique": "Réunions, salles et visioconférences",
+    "destinataire": "Participant ou organisateur",
+    "cas": "Proposer deux créneaux",
+    "objet": "Disponibilités pour [sujet]",
+    "message": "Bonjour,\n\nPour échanger sur [sujet], êtes-vous disponible [créneau A] ou [créneau B] ?\n\nCordialement,"
+  },
+  {
+    "id": 142,
+    "rubrique": "Réunions, salles et visioconférences",
+    "destinataire": "Participant ou organisateur",
+    "cas": "Confirmer sa présence",
+    "objet": "Participation à [réunion]",
+    "message": "Bonjour,\n\nJe confirme ma participation à [réunion] le [date] à [heure et fuseau]. Merci pour l’invitation.\n\nCordialement,"
+  },
+  {
+    "id": 143,
+    "rubrique": "Réunions, salles et visioconférences",
+    "destinataire": "Participant ou organisateur",
+    "cas": "Décliner une réunion",
+    "objet": "Indisponibilité pour [réunion]",
+    "message": "Bonjour,\n\nJe serai indisponible lors de [réunion]. Pourriez-vous me transmettre les décisions concernant [sujet] ?\n\nCordialement,"
+  },
+  {
+    "id": 144,
+    "rubrique": "Réunions, salles et visioconférences",
+    "destinataire": "Participant ou organisateur",
+    "cas": "Changer de salle",
+    "objet": "Nouvelle salle pour [réunion]",
+    "message": "Bonjour,\n\nLa réunion du [date] se tiendra en [nouvelle salle]. Pouvez-vous prévenir les participants inscrits dans [ancienne salle] ?\n\nCordialement,"
+  },
+  {
+    "id": 145,
+    "rubrique": "Réunions, salles et visioconférences",
+    "destinataire": "Participant ou organisateur",
+    "cas": "Demander le lien de visio",
+    "objet": "Lien de connexion pour [réunion]",
+    "message": "Bonjour,\n\nPourriez-vous me transmettre le lien de la visioconférence [objet] prévue le [date] à [heure] ?\n\nCordialement,"
+  },
+  {
+    "id": 146,
+    "rubrique": "Réunions, salles et visioconférences",
+    "destinataire": "Participant ou organisateur",
+    "cas": "Tester la visioconférence",
+    "objet": "Essai de visioconférence en [salle]",
+    "message": "Bonjour,\n\nPouvons-nous réserver [durée] pour vérifier le son, la caméra et le partage d’écran dans [salle] avant [réunion] ?\n\nCordialement,"
+  },
+  {
+    "id": 147,
+    "rubrique": "Réunions, salles et visioconférences",
+    "destinataire": "Participant ou organisateur",
+    "cas": "Proposer un ordre du jour",
+    "objet": "Ordre du jour de [réunion]",
+    "message": "Bonjour,\n\nPour [réunion], je propose d’aborder [points] afin de décider [question]. Souhaitez-vous ajouter un sujet ?\n\nCordialement,"
+  },
+  {
+    "id": 148,
+    "rubrique": "Réunions, salles et visioconférences",
+    "destinataire": "Participant ou organisateur",
+    "cas": "Diffuser un compte rendu",
+    "objet": "Compte rendu de [réunion]",
+    "message": "Bonjour,\n\nLe compte rendu de [réunion] est disponible dans [emplacement]. Merci de me signaler les corrections concernant [point] avant [date souhaitée].\n\nCordialement,"
+  },
+  {
+    "id": 149,
+    "rubrique": "Réunions, salles et visioconférences",
+    "destinataire": "Participant ou organisateur",
+    "cas": "Reporter une réunion",
+    "objet": "Demande de report de [réunion]",
+    "message": "Bonjour,\n\nSerait-il possible de reporter [réunion] à [créneau proposé] en raison de [motif communiqué] ? Merci de confirmer vos disponibilités.\n\nCordialement,"
+  },
+  {
+    "id": 150,
+    "rubrique": "Réunions, salles et visioconférences",
+    "destinataire": "Participant ou organisateur",
+    "cas": "Clarifier un fuseau horaire",
+    "objet": "Fuseau horaire de [réunion]",
+    "message": "Bonjour,\n\nL’invitation mentionne [heure]. Pouvez-vous préciser s’il s’agit de l’heure de La Réunion ou de celle de [autre lieu] ?\n\nCordialement,"
+  },
+  {
+    "id": 151,
+    "rubrique": "Services extérieurs, suivi et relances",
+    "destinataire": "Prestataire ou organisme extérieur",
+    "cas": "Solliciter un service extérieur",
+    "objet": "Demande de prestation à [lieu]",
+    "message": "Bonjour,\n\nNous aurions besoin de votre intervention pour [prestation] à [lieu]. Pouvez-vous préciser vos modalités et disponibilités ?\n\nCordialement,"
+  },
+  {
+    "id": 152,
+    "rubrique": "Services extérieurs, suivi et relances",
+    "destinataire": "Prestataire ou organisme extérieur",
+    "cas": "Demander un avis technique externe",
+    "objet": "Avis technique sur [option]",
+    "message": "Bonjour,\n\nAu regard de [contexte], quel avis portez-vous sur [option] ? Nous cherchons en particulier à éclaircir [point].\n\nCordialement,"
+  },
+  {
+    "id": 153,
+    "rubrique": "Services extérieurs, suivi et relances",
+    "destinataire": "Prestataire ou organisme extérieur",
+    "cas": "Relancer une demande sans réponse",
+    "objet": "Suivi de ma demande du [date]",
+    "message": "Bonjour,\n\nJe reviens vers vous au sujet de [demande] envoyée le [date]. Pourriez-vous m’indiquer où en est son traitement ?\n\nCordialement,"
+  },
+  {
+    "id": 154,
+    "rubrique": "Services extérieurs, suivi et relances",
+    "destinataire": "Prestataire ou organisme extérieur",
+    "cas": "Demander un engagement de délai",
+    "objet": "Date de remise de [livrable]",
+    "message": "Bonjour,\n\nPour coordonner [activité], nous aurions besoin d’une échéance pour [livrable]. Quelle date pouvez-vous confirmer ?\n\nCordialement,"
+  },
+  {
+    "id": 155,
+    "rubrique": "Services extérieurs, suivi et relances",
+    "destinataire": "Prestataire ou organisme extérieur",
+    "cas": "Contester une facture",
+    "objet": "Vérification de la facture [référence]",
+    "message": "Bonjour,\n\nLa facture [référence] comporte un écart de [montant ou quantité] par rapport à [pièce de référence]. Pourriez-vous le vérifier ?\n\nCordialement,"
+  },
+  {
+    "id": 156,
+    "rubrique": "Services extérieurs, suivi et relances",
+    "destinataire": "Prestataire ou organisme extérieur",
+    "cas": "Demander un avoir",
+    "objet": "Demande d’avoir pour [référence]",
+    "message": "Bonjour,\n\nÀ la suite de [retour ou correction validée], pourriez-vous établir l’avoir correspondant à [référence] ?\n\nCordialement,"
+  },
+  {
+    "id": 157,
+    "rubrique": "Services extérieurs, suivi et relances",
+    "destinataire": "Prestataire ou organisme extérieur",
+    "cas": "Signaler une prestation incomplète",
+    "objet": "Complément attendu sur [prestation]",
+    "message": "Bonjour,\n\nLors de la réception de [prestation], nous avons relevé [élément manquant]. Quelles suites proposez-vous pour le compléter ?\n\nCordialement,"
+  },
+  {
+    "id": 158,
+    "rubrique": "Services extérieurs, suivi et relances",
+    "destinataire": "Prestataire ou organisme extérieur",
+    "cas": "Demander une prise en garantie",
+    "objet": "Prise en garantie de [équipement]",
+    "message": "Bonjour,\n\n[Équipement] présente [défaut observé]. Pouvez-vous vérifier la couverture de garantie et préciser les pièces nécessaires ?\n\nCordialement,"
+  },
+  {
+    "id": 159,
+    "rubrique": "Services extérieurs, suivi et relances",
+    "destinataire": "Prestataire ou organisme extérieur",
+    "cas": "Présenter des excuses pour un retard",
+    "objet": "Retard dans le traitement de [dossier]",
+    "message": "Bonjour,\n\nJe vous présente mes excuses pour le retard concernant [dossier]. L’état d’avancement est [constat]. Puis-je revenir vers vous le [date proposée] ?\n\nCordialement,"
+  },
+  {
+    "id": 160,
+    "rubrique": "Services extérieurs, suivi et relances",
+    "destinataire": "Prestataire ou organisme extérieur",
+    "cas": "Clore une demande externe",
+    "objet": "Clôture de la demande [référence]",
+    "message": "Bonjour,\n\nÀ la suite de [vérification], nous confirmons la clôture de [demande]. Merci pour votre intervention sur [point précis].\n\nCordialement,"
+  }
+]

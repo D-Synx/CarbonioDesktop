@@ -22,6 +22,8 @@ const messageReader = (() => {
     .letter :where(a) {color:#225ca8;text-decoration:underline}
     .letter :where(blockquote) {border-inline-start:3px solid #cfd5dc;margin:.8em 0;padding-inline-start:1em;color:#555}
     .letter :where(pre) {white-space:pre-wrap}
+    .quoted-recipients { margin: .25em 0; overflow-wrap: anywhere; }
+    .quoted-recipients summary { color: #225ca8; cursor: pointer; font-family: Arial, sans-serif; font-size: .9rem; }
     .letter :where(th) {text-align:start}
     .letter :where(table) {font-size:inherit}
   `;
@@ -264,6 +266,63 @@ const messageReader = (() => {
       copy(el,node,mail,depth+1);
     }
   }
+  // Quoted mail headers are part of the sender's HTML, not the current message metadata.
+  function foldQuotedRecipients(container) {
+    const blocks = new Set(['div','p','td','th','blockquote','li']);
+    const candidates = [];
+    function visit(block) {
+      let line = [];
+      function flush() {
+        if (!line.length) return;
+        const text = line.map(entry => entry.text).join('');
+        if (/^\s*(?:à|a|to|cc|cci|bcc)\s*:/iu.test(text) &&
+            (text.match(/[\w.+%-]+@[\w.-]+\.[\p{L}]{2,}/gu) || []).length >= 2) {
+          candidates.push({ first: line[0], last: line.at(-1) });
+        }
+        line = [];
+      }
+      function scan(node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const text = node.data;
+          let start = 0;
+          for (let i = 0; i < text.length; i++) {
+            if (text[i] !== '\n') continue;
+            if (i > start) line.push({node, start, end:i, text:text.slice(start,i)});
+            flush();
+            start = i + 1;
+          }
+          if (start < text.length) line.push({node, start, end:text.length, text:text.slice(start)});
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          if (node.localName === 'br') { flush(); return; }
+          if (node !== block && blocks.has(node.localName)) {
+            flush();
+            visit(node);
+            return;
+          }
+          for (const child of [...node.childNodes]) scan(child);
+        }
+      }
+      scan(block);
+      flush();
+    }
+    visit(container);
+    for (const { first, last } of candidates.reverse()) {
+      const range = document.createRange();
+      range.setStart(first.node, first.start);
+      range.setEnd(last.node, last.end);
+      const details = document.createElement('details');
+      details.className = 'quoted-recipients';
+      const summary = document.createElement('summary');
+      summary.textContent = 'Afficher les destinataires de ce message';
+      const content = document.createElement('span');
+      content.append(range.extractContents());
+      details.append(summary, content);
+      range.insertNode(details);
+      details.addEventListener('toggle', () => {
+        summary.textContent = details.open ? 'Masquer les destinataires de ce message' : 'Afficher les destinataires de ce message';
+      });
+    }
+  }
   root.addEventListener('click',event => {
     const link = event.target.closest?.('a[href]');
     if (!link) return;
@@ -292,6 +351,7 @@ const messageReader = (() => {
     if (!mail.html || (!letter.textContent.trim() && !letter.querySelector('img'))) {
       letter.className = 'plain';letter.textContent = mail.content || '';
     }
+    foldQuotedRecipients(letter);
     const rendered = new Set([...letter.querySelectorAll('img[data-mail-part]')].map(img => img.dataset.mailPart));
     for (const part of mail.images || []) {
       if (!part.standalone || rendered.has(part.part)) continue;
