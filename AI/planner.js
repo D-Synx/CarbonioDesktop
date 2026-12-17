@@ -238,6 +238,8 @@ export function createPlanner(api){
     if(view==='tasks'){
       const options=node('details');options.className='task-options';
       options.append(node('summary','Afficher les options'));
+      const sourceButton=c.querySelector('.plan-heading button');
+      if(sourceButton)options.append(sourceButton);
       while(c.children.length>2)options.append(c.children[2]);
       c.append(options);
     }
