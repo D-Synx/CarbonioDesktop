@@ -34,8 +34,12 @@ Ces captures ont été produites avec des noms, adresses et contenus fictifs. L�
 
 ### Télécharger pour Windows x64
 
-- [Exécutable 0.7.7.8](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.7.8/CarbonioDesktop-0.7.7.8.exe)
-- [Archive ZIP 0.7.7.8](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.7.8/CarbonioDesktop-0.7.7.8.zip)
+Le correctif d’interface rend l’agenda mensuel plus compact, replie les actions des tâches, ajoute de la couleur à la rédaction et agrandit la fenêtre Alertes IA. [Code source du correctif](https://github.com/D-Synx/CarbonioDesktop/tree/60cd585feef0bc41ccb6a00c7e748d0fce807bd1)
+
+- [Exécutable avec correctif](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.7.8/CarbonioDesktop-0.7.7.8-compact.exe)
+- [Archive ZIP avec correctif](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.7.8/CarbonioDesktop-0.7.7.8-compact.zip)
+- [Exécutable 0.7.7.8 d’origine](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.7.8/CarbonioDesktop-0.7.7.8.exe)
+- [Archive ZIP 0.7.7.8 d’origine](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.7.8/CarbonioDesktop-0.7.7.8.zip)
 
 ### État et installation
 
@@ -65,8 +69,12 @@ Carbonio Desktop is a Windows client for Carbonio with local tools for organizin
 
 ### Download for Windows x64
 
-- [0.7.7.8 executable](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.7.8/CarbonioDesktop-0.7.7.8.exe)
-- [0.7.7.8 ZIP archive](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.7.8/CarbonioDesktop-0.7.7.8.zip)
+The UI update makes month view more compact, collapses task actions, adds color to the composer and expands the AI Alerts window. [UI update source code](https://github.com/D-Synx/CarbonioDesktop/tree/60cd585feef0bc41ccb6a00c7e748d0fce807bd1)
+
+- [Executable with UI update](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.7.8/CarbonioDesktop-0.7.7.8-compact.exe)
+- [ZIP archive with UI update](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.7.8/CarbonioDesktop-0.7.7.8-compact.zip)
+- [Original 0.7.7.8 executable](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.7.8/CarbonioDesktop-0.7.7.8.exe)
+- [Original 0.7.7.8 ZIP archive](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.7.8/CarbonioDesktop-0.7.7.8.zip)
 
 ### Build and verification
 
