@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
-    <Version>0.7.8.0</Version>
+    <Version>0.7.8.1</Version>
     <Product>Carbonio Desktop</Product>
     <AssemblyName>CarbonioDesktop</AssemblyName>
     <ApplicationIcon>CarbonioDesktop.ico</ApplicationIcon>
@@ -27,7 +27,7 @@
     <EmbeddedResource Include="MailTemplates.js" />
     <EmbeddedResource Include="PaneLayout.js" />
     <EmbeddedResource Include="RegionLogo.png" />
-    <EmbeddedResource Include="Theme/*.woff2;Theme/*.css;Theme/*.jpg;Theme/*.png;Theme/*.ico;Theme/*-LICENSE.txt" LogicalName="CarbonioDesktop.Theme.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Theme/*.woff2;Theme/*.css;Theme/*.jpg;Theme/*.png;Theme/assistant.gif;Theme/*.ico;Theme/*-LICENSE.txt" LogicalName="CarbonioDesktop.Theme.%(Filename)%(Extension)" />
   </ItemGroup>
   <Target Name="RemoveUnusedWebView2WpfReference" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>

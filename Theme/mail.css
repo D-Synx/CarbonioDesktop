@@ -815,3 +815,14 @@ dialog hr {width:100%;border:0;border-top:1px solid var(--line)}
 #workdayPopup[hidden] {display:none}
 #workdayPopup button,#workdayJournal button {margin:.2rem;border-radius:6px;color:#245e90}
 #workdayPopup button[aria-pressed=true],#workdayJournal button[aria-pressed=true] {background:#dcecff}
+
+.app > header #openWorkdayMascot {display:grid;place-items:center;flex:none;padding:2px;border:1px solid transparent;border-radius:10px;background:transparent}
+#openWorkdayMascot img {display:block}
+.app > header #openWorkdayMascot:hover,.app > header #openWorkdayMascot[aria-expanded=true] {background:#dcecff;border-color:#aecded}
+#openWorkdayMascot:focus-visible {outline:2px solid #286bc0;outline-offset:2px}
+.workday-overview {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 22rem),1fr));gap:1rem}
+.workday-overview section {min-width:0}
+#workdayReminderItems article {background:white;border:1px solid #d5e5f4;border-radius:8px;margin:.5rem 0;padding:.8rem}
+#workdayReminderItems :is(button,select) {margin:.2rem .3rem .2rem 0}
+.workday-settings {margin:1rem 0}
+.workday-settings > summary {cursor:pointer;color:#285b84}

@@ -566,10 +566,17 @@ el('hideDailyReminders').onclick = () => setReminderPanel(false);
 const reminderSent = new Set();
 let reminderAccount = '';
 function renderDailyReminders(now = new Date()) {
-  const panel = el('dailyReminderItems');
   const list = planner.upcomingToday(now);
+  if (!el('dailyReminders').hidden) renderReminderItems('dailyReminder',list);
+  if (!el('workdayPanel').hidden) renderReminderItems('workdayReminder',list);
+  dispatchDailyReminders(now);
+}
+function renderReminderItems(prefix,list) {
+  const panel = el(prefix+'Items');
+  if (panel.contains(document.activeElement)) return;
+  const status = el(prefix+'Status');
   panel.replaceChildren();
-  el('dailyReminderStatus').textContent = list.length ? list.length + ' à venir ou sans heure précisée' : 'Aucun rappel à venir aujourd’hui.';
+  status.textContent = list.length ? list.length + ' à venir ou sans heure précisée' : 'Aucun rappel à venir aujourd’hui.';
   for (const reminder of list) {
     const card = document.createElement('article');
     card.className = 'daily-item';
@@ -592,15 +599,14 @@ function renderDailyReminders(now = new Date()) {
       try {
         await planner.setReminderAdvance(reminder.key, advance.value === '' ? null : Number(advance.value));
         renderDailyReminders();
-      } catch (error) { el('dailyReminderStatus').textContent = error.message; }
+      } catch (error) { status.textContent = error.message; }
     };
     const listen = control('Écouter', async () => {
       try { await speakReminder(reminderSpeech(reminder)); }
-      catch (error) { el('dailyReminderStatus').textContent = error.message; }
+      catch (error) { status.textContent = error.message; }
     });
     card.append(title,when,advance,open,listen); panel.append(card);
   }
-  dispatchDailyReminders(now);
 }
 function reminderSpeech(reminder) {
   const time = reminder.when.includes('T') ? ' à '+reminder.when.slice(11,16).replace(':',' h ') : '';
@@ -687,8 +693,7 @@ el('testReminderNotification').onclick = e => reminderSettingAction(e.currentTar
 channel.addEventListener('message', ({data})=>{
   if(data.type!=='reminderTick')return;
   void workday.refresh();
-  if(el('dailyReminders').hidden) dispatchDailyReminders();
-  else renderDailyReminders();
+  renderDailyReminders();
 });
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)dispatchDailyReminders();
@@ -709,6 +714,7 @@ function markModule(name){
 function returnMail(){
   requestVersion++;
   if(mounted){mounted.section.hidden=true;mounted.marker.replaceWith(mounted.section);mounted=null;planner.view('');}
+  el('openWorkdayMascot').setAttribute('aria-expanded','false');
   workspace.hidden=true;workspace.replaceChildren();columns.hidden=false;activeModule='mail';markModule('mail');
 }
 window.addEventListener('return-to-mail',returnMail);
@@ -812,6 +818,8 @@ function navigate(name){
     el('workdayPanel').hidden=false;
     const section=el('workdayPanel'), marker=document.createComment(name);section.before(marker);
     mounted={section,marker};workspace.append(section);workday.render();
+    el('openWorkdayMascot').setAttribute('aria-expanded','true');
+    renderDailyReminders();
   }else if(['agenda','docs','tasks','search'].includes(name)){
     const section=el('alert-'+name),marker=document.createComment(name);section.before(marker);
     mounted={section,marker};workspace.append(section);section.hidden=false;planner.view(name);
@@ -821,6 +829,7 @@ function navigate(name){
     workspace.append(title,note,action('Ouvrir Chats dans le navigateur',()=>call('webChats')));
   }
 }
+el('openWorkdayMascot').onclick=()=>navigate(activeModule==='workday'?'mail':'workday');
 rail.onclick=e=>{const b=e.target.closest('button[data-module]');if(b)navigate(b.dataset.module);};
 rail.onkeydown=e=>{
   const buttons=[...rail.querySelectorAll('button')],i=buttons.indexOf(document.activeElement);

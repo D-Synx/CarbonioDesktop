@@ -30,6 +30,8 @@ internal sealed partial class DesktopWindow : Form
         ["https://carbonio-desktop.invalid/mail-templates.js"] = ("CarbonioDesktop.MailTemplates.js", "text/javascript"),
         ["https://carbonio-desktop.invalid/composer.js"] = ("CarbonioDesktop.Composer.js", "text/javascript"),
         ["https://carbonio-desktop.invalid/reader.js"] = ("CarbonioDesktop.MessageRenderer.js", "text/javascript"),
+        ["https://carbonio-desktop.invalid/theme/assistant.gif"] = ("CarbonioDesktop.Theme.assistant.gif", "image/gif"),
+        ["https://carbonio-desktop.invalid/theme/assistant.png"] = ("CarbonioDesktop.Theme.assistant.png", "image/png"),
         ["https://carbonio-desktop.invalid/theme/mark.png"] = ("CarbonioDesktop.Theme.CarbonioMark.png", "image/png"),
         ["https://carbonio-desktop.invalid/region-logo.png"] = ("CarbonioDesktop.RegionLogo.png", "image/png"),
         ["https://carbonio-desktop.invalid/theme/mail.css"] = ("CarbonioDesktop.Theme.mail.css", "text/css; charset=utf-8"),
