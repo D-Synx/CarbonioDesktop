@@ -92,6 +92,9 @@ internal sealed partial class DesktopWindow
                 case "previewPart":
                     await PreviewAttachment(active, view, Id(input,"id"), Required(input,"part",64), Required(input,"name",512),token);
                     break;
+                case "thumbnailPart":
+                    value = await AttachmentThumbnail(active, Id(input,"id"), Required(input,"part",64), token);
+                    break;
                 case "indexPart":
                     value = await active.IndexPart(Id(input,"id"), Required(input,"part",64), Required(input,"name",512),token);
                     break;
@@ -202,3 +205,4 @@ internal sealed partial class DesktopWindow
             Optional(input,"html",600000) ?? "", requestId, Optional(input,"replyTo",128), draftId, uploads.ToArray(), parts, images, token);
     }
 }
+
