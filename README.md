@@ -1,4 +1,4 @@
-# Carbonio Desktop — 0.7.7.7
+# Carbonio Desktop — 0.7.7.8
 
 [Français](#français) · [English](#english)
 
@@ -6,7 +6,13 @@
 
 Carbonio Desktop est un client Windows pour Carbonio avec une aide locale à l’organisation. Les exemples ci-dessous sont **entièrement fictifs**.
 
-### Fonctionnalités de la 0.7.7.7
+### Nouveautés de la 0.7.7.8
+
+- **Documents et fichiers** — cartes avec miniatures pour les images compatibles et vignettes par type pour les autres formats.
+- **Agenda, tâches et annuaire** — agenda agrandi dans sa vue dédiée, cartes de tâches avec priorité en couleur et présentation revue des contacts et listes de diffusion.
+- **Assistant IA** — bouton discret avec une icône et regroupement des rappels en double.
+
+### Fonctionnalités principales
 
 - **Messagerie** — connexion par QR, profils protégés par Windows, dossiers repliables, filtres, colonnes ajustables et regroupement des conversations présentes sur la page courante. Les destinataires et certaines listes citées dans les réponses se déplient à la demande.
 - **Rédaction** — mise en forme, signatures, réponses rapides et 160 modèles français consultables hors ligne, avec recherche et favoris. Le retour depuis un message modifié demande son enregistrement dans les brouillons Carbonio.
@@ -26,9 +32,14 @@ Ces captures ont été produites avec des noms, adresses et contenus fictifs. L�
 ![Rappels du jour](docs/images/rappels.png)
 ![Rédaction assistée](docs/images/redaction.png)
 
+### Télécharger pour Windows x64
+
+- [Exécutable 0.7.7.8](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.7.8/CarbonioDesktop-0.7.7.8.exe)
+- [Archive ZIP 0.7.7.8](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.7.8/CarbonioDesktop-0.7.7.8.zip)
+
 ### État et installation
 
-Le code de la version 0.7.7.7 cible Windows x64, .NET 10 et WebView2. L’EXE 0.7.7.7 produit pour les essais est **non signé**. Les notifications, les aperçus et les parcours complets avec un serveur Carbonio réel restent à confirmer sur Windows. Le modèle de rédaction représente environ 2,50 Go et son téléchargement est facultatif. Les recommandations de l’IA peuvent contenir des erreurs ou omettre des informations.
+La version 0.7.7.8 cible Windows x64, .NET 10 et WebView2. Les téléchargements Windows sont **non signés**. Retrouvez le code de cette version sur le [tag v0.7.7.8](https://github.com/D-Synx/CarbonioDesktop/tree/v0.7.7.8). Les notifications, les aperçus et les parcours complets avec un serveur Carbonio réel restent à confirmer sur Windows. Le modèle de rédaction représente environ 2,50 Go et son téléchargement est facultatif. Les recommandations de l’IA peuvent contenir des erreurs ou omettre des informations.
 
 Les versions précédemment publiées sont disponibles dans [GitHub Releases](https://github.com/D-Synx/CarbonioDesktop/releases). Les instructions de compilation et le diagnostic réseau sont détaillés ci-dessous.
 
@@ -36,7 +47,13 @@ Les versions précédemment publiées sont disponibles dans [GitHub Releases](ht
 
 Carbonio Desktop is a Windows client for Carbonio with local tools for organizing email. **All screenshots use fictional data.**
 
-### Features in 0.7.7.7
+### New in 0.7.7.8
+
+- **Documents and files** — cards with thumbnails for supported images and file-type tiles for other formats.
+- **Calendar, tasks and directory** — expanded calendar view, color-coded task priorities and redesigned contact and distribution list cards.
+- **AI assistant** — icon-only button and duplicate daily reminders grouped together.
+
+### Main features
 
 - **Mail** — QR sign-in, Windows-protected profiles, collapsible folders, filters, resizable panes and conversation grouping within the currently loaded page. Recipient lists and some quoted recipient headers can be expanded when needed.
 - **Compose** — formatting, signatures, quick replies and 160 offline French email templates with search and favorites. Returning from a modified composition saves it as a Carbonio draft.
@@ -46,9 +63,14 @@ Carbonio Desktop is a Windows client for Carbonio with local tools for organizin
 - **Attachments** — download detected attachments and preview supported PDF and image files. Document text search and OCR require indexing.
 - **Connection diagnostics** — DNS, TCP and HTTPS checks, system-proxy or direct connection, remembered profiles and IPv4 DNS restoration from the sign-in screen.
 
+### Download for Windows x64
+
+- [0.7.7.8 executable](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.7.8/CarbonioDesktop-0.7.7.8.exe)
+- [0.7.7.8 ZIP archive](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.7.8/CarbonioDesktop-0.7.7.8.zip)
+
 ### Build and verification
 
-The 0.7.7.7 source targets Windows x64, .NET 10 and WebView2. The test executable is **unsigned**. Windows notifications, previews and complete workflows against a real Carbonio server still require Windows validation. The optional writing model is approximately 2.50 GB. AI suggestions can omit or misinterpret information.
+Version 0.7.7.8 targets Windows x64, .NET 10 and WebView2. The Windows downloads are **unsigned**. The source for this release is available under the [v0.7.7.8 tag](https://github.com/D-Synx/CarbonioDesktop/tree/v0.7.7.8). Windows notifications, previews and complete workflows against a real Carbonio server still require Windows validation. The optional writing model is approximately 2.50 GB. AI suggestions can omit or misinterpret information.
 
 To build, install the .NET 10 SDK and Python 3, then run `python AI/prepare.py` followed by the `dotnet publish` command in the **Compilation** section below. Previously published builds are available under [GitHub Releases](https://github.com/D-Synx/CarbonioDesktop/releases).
 
@@ -65,7 +87,7 @@ To restore the IPv4 DNS configuration, expand **DNS IPv4 de la carte réseau**, 
 
 Carbonio Desktop est un client de messagerie Windows x64 qui se connecte à un compte Carbonio par QR code. Son assistant local aide à répondre à deux questions : **que dois-je traiter cette semaine, et quels rendez-vous arrivent ensuite ?**
 
-## Télécharger la préversion Windows x64
+## Archives des préversions Windows x64
 
 - [Exécutable 0.6.0-preview.6](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.6.0-preview.6/CarbonioDesktop-0.6.0-preview.6.exe)
 - [Même version au format ZIP](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.6.0-preview.6/CarbonioDesktop-0.6.0-preview.6.zip)
