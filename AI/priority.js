@@ -696,7 +696,6 @@ document.addEventListener('visibilitychange',()=>{
 el('autoWeekScan').onchange=async()=>{settings.autoWeekScan=el('autoWeekScan').checked;try{await save('settings',settings);scheduleWeekScan();}catch(e){report(e);}};
 window.addEventListener('alert-folders-ready',()=>{foldersReady=true;scheduleWeekScan();});
 window.addEventListener('alert-account',e=>account(e.detail).catch(report));
-if(folderLayoutKey) account(folderLayoutKey).catch(report);
 window.addEventListener('refresh-alert-entry',()=>{updateEntry();if(!el('alert-scope').hidden)renderScope();});
 window.addEventListener('open-alerts',()=>{selectView('results');paint();el('alertPanel').showModal();if(scanDue() && memory && !working)startScan();});
 const rail=el('moduleRail'), workspace=el('modulePage'), columns=document.querySelector('.columns');
@@ -832,6 +831,7 @@ el('settings').addEventListener('close',()=>markModule(activeModule));
 el('searchForm').addEventListener('submit',returnMail,true);
 window.addEventListener('alert-account',returnMail);
 markModule('mail');
+if(folderLayoutKey) account(folderLayoutKey).catch(report);
 
 el('closeAlerts').onclick=()=>el('alertPanel').close();
 el('aiAlertsEnabled').onchange=async()=>{
