@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
-    <Version>0.7.7.7</Version>
+    <Version>0.7.7.7-patch1</Version>
     <Product>Carbonio Desktop</Product>
     <AssemblyName>CarbonioDesktop</AssemblyName>
     <ApplicationIcon>CarbonioDesktop.ico</ApplicationIcon>
@@ -35,3 +35,4 @@
     </ItemGroup>
   </Target>
 </Project>
+
