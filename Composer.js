@@ -464,5 +464,6 @@ const advancedComposer = (() => {
     pending.clear();
     fillSettings('');by('groups').replaceChildren();
   }
-  return {saveOnReturn:()=>submit(true),downloadPart:(id,doc)=>rpc('downloadPart',{id,part:doc.part,name:doc.name}),writingRpc:rpc,previewPart:(id,doc)=>rpc('previewPart',{id,part:doc.part,name:doc.name}),start,close,reset,fetchSignatures,openPane,lookup:q=>rpc('lookup',{query:q}),groups:()=>rpc('groups'),calendarFile:calendar=>rpc('calendarFile',{calendar}),planDetail:id=>rpc('planDetail',{id}),indexPart:(id,part,name)=>rpc('indexPart',{id,part,name}),alertPage:(folder,offset)=>rpc('alertPage',{folder,offset})};
+  return {saveOnReturn:()=>submit(true),downloadPart:(id,doc)=>rpc('downloadPart',{id,part:doc.part,name:doc.name}),writingRpc:rpc,previewPart:(id,doc)=>rpc('previewPart',{id,part:doc.part,name:doc.name}),thumbnailPart:(id,doc)=>rpc('thumbnailPart',{id,part:doc.part}),start,close,reset,fetchSignatures,openPane,lookup:q=>rpc('lookup',{query:q}),groups:()=>rpc('groups'),calendarFile:calendar=>rpc('calendarFile',{calendar}),planDetail:id=>rpc('planDetail',{id}),indexPart:(id,part,name)=>rpc('indexPart',{id,part,name}),alertPage:(folder,offset)=>rpc('alertPage',{folder,offset})};
 })();
+

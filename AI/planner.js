@@ -98,6 +98,7 @@ function collect(detail){
 }
 export function createPlanner(api){
   let data=new Map(), view='', query='', semantic=new Map(), notice='', limit=40, indexing=false, version=0, queue=Promise.resolve(), signature='';
+  let thumbnailQueue=Promise.resolve(), thumbnailObservers=[];
   const get=id=>data.get(id)||{};
   const root=()=>document.getElementById('alert-'+view);
   const rows=()=>api.rows();
@@ -190,7 +191,7 @@ export function createPlanner(api){
     const head=node('div');head.className='plan-heading';head.append(node('strong',r.subject),button('Mail source',()=>api.source(r)));return head;
   }
   function card(r,item){
-    const c=node('article');c.append(mailHeader(r));
+    const c=node('article');c.className='action-card';c.dataset.priority=String(api.ranks.indexOf(get(r.id).rank||r.priority));c.append(mailHeader(r));
     const p=get(r.id),rank=p.rank||r.priority;
     c.append(node('small',[item.kind,api.levels[api.ranks.indexOf(rank)],item.state==='accepted'?'Validé':item.state==='automatic'?'Ajouté automatiquement':'À valider',r.sender].join(' · ')));
     c.append(node('p',p.rank?'Priorité choisie par vous · '+p.rank:'Classement du mail · '+rank+(item.cue?' · Indice relevé « '+item.cue+' »':'')));
@@ -233,7 +234,16 @@ export function createPlanner(api){
     actions.append(button('Lire les détails',()=>enrich(r)),button('Résumé IA',()=>generate(r,false)),button('Proposer une réponse',()=>generate(r,true)));
     if(p.summary)c.append(node('p',p.summary));
     if(p.draft){c.append(node('p',p.draft));actions.append(button('Ouvrir en rédaction',()=>api.compose({...r,replyTo:p.detail?.replyTo},p.draft)));}
-    c.append(actions);return c;
+    c.append(actions);
+    if(view==='tasks'){
+      const options=node('details');options.className='task-options';
+      options.append(node('summary','Afficher les options'));
+      const sourceButton=c.querySelector('.plan-heading button');
+      if(sourceButton)options.append(sourceButton);
+      while(c.children.length>2)options.append(c.children[2]);
+      c.append(options);
+    }
+    return c;
   }
   async function generate(r,draft){
     const g=api.generation(),d=await enrich(r);
@@ -333,9 +343,10 @@ export function createPlanner(api){
   }
   function render(){
     if(!screens.includes(view))return;
+    thumbnailObservers.forEach(observer=>observer.disconnect());thumbnailObservers=[];
     const area=root();area.replaceChildren();const all=storedRows(), today=dayKey(new Date()), now=localTime(new Date());
     const names={tasks:'Tâches',agenda:'Agenda',today:'Aujourd’hui',plan:'Propositions à valider',meets:'Visios',docs:'Documents',search:'Recherche unifiée',log:'Journal des décisions'};
-    area.append(node('h3',names[view]));
+    if(view!=='agenda'||!area.closest('#modulePage'))area.append(node('h3',names[view]));
     if(notice){const info=node('p',notice);info.role='status';area.append(info);}
     if(view==='agenda'){calendar(area,all);return;}
     const filtering=view==='docs'||view==='search';
@@ -373,7 +384,20 @@ export function createPlanner(api){
           const body=p.text?.[doc.part]||'';
           const key=r.id+':'+(doc.part||doc.name);
           if(!semantic.has(key)&&!matches(doc.name+' '+r.subject+' '+body))continue;
-          add('',()=>{const c=node('article');c.append(node('strong',doc.name),mailHeader(r));if(doc.part && /\.(pdf|png|jpe?g|gif|webp)$/i.test(doc.name))
+          add('',()=>{const c=node('article');c.className='document-card';
+          const thumb=node('div');thumb.className='document-thumb';
+          const extension=(doc.name.split('.').pop()||'').toUpperCase();
+          const image=doc.part && /\.(png|jpe?g|gif|webp)$/i.test(doc.name);
+          thumb.append(node('span',doc.part?(extension.slice(0,5)||'DOC'):'LIEN'));
+          if(image && api.thumbnail){
+            const load=()=>{thumbnailQueue=thumbnailQueue.then(async()=>{
+              if(!thumb.isConnected)return;
+              const gen=api.generation(),src=await api.thumbnail(r.id,doc);
+              if(src && gen===api.generation() && thumb.isConnected){const img=node('img');img.alt='';img.src=src;thumb.replaceChildren(img);}
+            }).catch(()=>{});};
+            if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();load();}});thumbnailObservers.push(observer);observer.observe(thumb);}else load();
+          }
+          c.append(thumb,node('strong',doc.name),mailHeader(r));if(doc.part && /\.(pdf|png|jpe?g|gif|webp)$/i.test(doc.name))
             c.append(button('Ouvrir l’aperçu',()=>api.preview(r.id,doc)));
           if(doc.part)c.append(button('Télécharger',()=>api.download(r.id,doc)));
           if(doc.part)c.append(button(body?'Réindexer le contenu':'Indexer le texte / OCR',async()=>{
@@ -399,17 +423,35 @@ export function createPlanner(api){
     }
     hits.sort((a,b)=>filtering&&semantic.size?b.score-a.score:view==='log'?b.when.localeCompare(a.when):view==='plan'?a.priority-b.priority||a.when.localeCompare(b.when):a.when.localeCompare(b.when)||a.priority-b.priority);
     area.append(node('small',hits.length+' résultat(s)'));
-    for(const h of hits.slice(0,limit))area.append(h.draw());
+    const results=node('div');results.className=view==='docs'?'document-grid':view==='tasks'?'task-grid':'plan-results';
+    for(const h of hits.slice(0,limit))results.append(h.draw());
+    area.append(results);
     if(hits.length>limit)area.append(button('Afficher la suite',()=>{limit+=40;}));
   }
   function upcomingToday(now = new Date()) {
     const today = dayKey(now);
-    return groupedEntries(api.calendarRows())
+    const candidates = groupedEntries(api.calendarRows())
       .filter(({ item }) => ['suggested','accepted','automatic'].includes(item.state) &&
         !item.calendarHidden && item.when?.slice(0,10) === today &&
-        (!item.when.includes('T') || new Date(item.when) >= now))
-      .map(({r,item,key}) => ({ id:r.id, subject:r.subject, kind:item.kind,
-        when:item.when, snooze:item.snooze || '', state:item.state, advance:item.reminderAdvance, key, source:r }))
+        (!item.when.includes('T') || new Date(item.when) >= now));
+    const reminders = new Map();
+    for (const {r,item,key,weight} of candidates) {
+      // Only merge categories when the conversation, subject and exact time agree.
+      // An undated time is insufficient evidence that two actions are the same.
+      const thread = JSON.parse(key)[0];
+      const identity = item.when.includes('T')
+        ? JSON.stringify([thread,cleanSubject(r.subject),item.when,item.snooze || ''])
+        : key;
+      const previous = reminders.get(identity);
+      const legacyKeys = previous ? previous.legacyKeys : [];
+      legacyKeys.push(key + ':' + item.when + ':' + (item.snooze || ''));
+      if (!previous || weight > previous.weight) {
+        reminders.set(identity,{ id:r.id, subject:r.subject, kind:item.kind,
+          when:item.when, snooze:item.snooze || '', state:item.state,
+          advance:item.reminderAdvance, key, identity, source:r, weight, legacyKeys });
+      }
+    }
+    return [...reminders.values()]
       .sort((a,b) => a.when.localeCompare(b.when) || a.subject.localeCompare(b.subject,'fr'));
   }
   return {upcomingToday,
@@ -418,6 +460,8 @@ export function createPlanner(api){
       if (!match) throw Error('Ce rappel n’est plus disponible.');
       await decision(match.r,match.item,{reminderAdvance:minutes},'Délai de rappel modifié');
     },
-    view(v){view=v;limit=40;notice='';render();},reset(){anchor=new Date();mode='month';selected=null;data=new Map();view='';query='';semantic.clear();notice='';indexing=false;signature='';for(const v of screens)document.getElementById('alert-'+v).replaceChildren();},
+    view(v){thumbnailObservers.forEach(observer=>observer.disconnect());thumbnailObservers=[];view=v;limit=40;notice='';render();},reset(){thumbnailObservers.forEach(observer=>observer.disconnect());thumbnailObservers=[];anchor=new Date();mode='month';selected=null;data=new Map();view='';query='';semantic.clear();notice='';indexing=false;signature='';for(const v of screens)document.getElementById('alert-'+v).replaceChildren();},
     projection,restore(id,p){data.set(id,p);},override:id=>get(id).rank,refresh(){if(screens.includes(view)){const s=rows().map(r=>r.id+r.priority).join('|')+':'+version;if(signature!==s){signature=s;render();}}}};
 }
+
+

@@ -757,3 +757,50 @@ dialog hr {width:100%;border:0;border-top:1px solid var(--line)}
   .app.reminders-open { grid-template-columns:3.75rem minmax(0,1fr); }
   #dailyReminders { grid-column:2; justify-self:end; z-index:5; width:min(300px,85%); box-sizing:border-box; box-shadow:0 6px 24px #213c5830; }
 }
+
+
+/* Espaces de travail, documents et contacts */
+#modulePage {background:#f4f7fb}
+#modulePage>.plan-page {max-width:none}
+#modulePage[data-module=agenda] {padding:clamp(.65rem,1.3vw,1.25rem);overflow:hidden}
+#modulePage[data-module=agenda]>.plan-page {height:100%;display:flex;flex-direction:column}
+#modulePage[data-module=agenda] .cal-scroll {max-height:none;flex:1;min-height:0;background:#fff}
+#modulePage[data-module=agenda] .cal-month {min-height:100%;grid-auto-rows:minmax(7rem,1fr)}
+#modulePage[data-module=agenda] .cal-toolbar {flex:none}
+.directory-view h2,.plan-page h3 {color:#153b60}
+.directory-view form input {min-width:min(24rem,100%);border-radius:8px}
+.directory-list {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,21rem),1fr));gap:.8rem;margin-top:1rem}
+.directory-list li {background:#fff;border:1px solid #dce8f4;border-radius:12px;padding:1rem;box-shadow:0 2px 9px #173a5810}
+.directory-avatar {width:2.8rem;height:2.8rem;flex:none;display:grid;place-items:center;border-radius:50%;background:#dcecff;color:#2464a2;font-weight:700;font-size:1.15rem}
+.directory-info {display:grid;gap:.22rem;flex:1;min-width:0}
+.directory-info span {color:#627489;font-size:.9rem;overflow-wrap:anywhere}
+.directory-list button {color:#2464a2;border-color:#c4dbf0;background:#eef6ff;border-radius:7px}
+.document-grid,.task-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr));gap:1rem;margin-top:1rem}
+.plan-page .document-card,.plan-page .action-card {min-width:0;padding:1rem;background:#fff;border:1px solid #dce8f4;border-radius:12px;box-shadow:0 2px 10px #173a5810}
+.plan-page .action-card {border-left:4px solid #3c83c7}
+.plan-page .action-card[data-priority="0"] {border-left-color:#d25c52}
+.plan-page .action-card[data-priority="2"] {border-left-color:#68a57c}
+.plan-page .document-card>strong {display:block;margin:.75rem 0 .4rem;overflow-wrap:anywhere}
+.document-thumb {height:9rem;display:grid;place-items:center;overflow:hidden;border-radius:8px;background:linear-gradient(135deg,#dcecff,#eef5fd);color:#28659f;font-weight:700;letter-spacing:.04em}
+.document-thumb img {width:100%;height:100%;object-fit:contain;background:#eef3f8}
+.plan-page .document-card button,.plan-page .action-card button {color:#2464a2;background:#eef6ff;border:1px solid #cfe1f2;border-radius:6px;margin:.2rem .25rem .2rem 0}
+@media(max-width:600px){#modulePage[data-module=agenda] .cal-month {grid-template-columns:repeat(7,minmax(5rem,1fr))}.directory-list {grid-template-columns:1fr}}
+.plan-page .action-card .plan-heading::before {content:'✓';display:grid;place-items:center;flex:none;width:2rem;height:2rem;border-radius:8px;background:#e4f2e9;color:#33845a;font-weight:700}
+.plan-page .action-card .plan-heading strong {flex:1;min-width:0}
+
+/* Compact calendar, task cards and composer */
+#modulePage[data-module=agenda] .cal-month {min-height:0;grid-auto-rows:auto}
+#modulePage[data-module=agenda] .cal-month .cal-head {min-height:0;padding:.4rem}
+#modulePage[data-module=agenda] .cal-month .cal-cell {min-height:7rem}
+.task-options {margin-top:.65rem}
+.task-options>summary {color:#2871b9;cursor:pointer;font-size:.9rem}
+#alertPanel {width:calc(100vw - 1rem);max-width:none;height:calc(100vh - 1rem);max-height:none}
+.reading .compose {background:#f8fbff;border-color:#cfe0f1;box-shadow:0 6px 24px #25547a12}
+.compose-heading {color:#164d7b;border-bottom:1px solid #d5e5f4;padding-bottom:.75rem}
+.compose label {color:#285b84}
+.compose input,.compose textarea,.compose select {border-color:#bdd4ea;background:#fff;border-radius:6px}
+.compose input:focus,.compose textarea:focus {outline:2px solid #a9cff4;outline-offset:1px}
+.compose .composer-actions {background:#eaf3fc;border-radius:8px;padding:.7rem}
+
+.plan-page .action-card .plan-heading::before {content:'✓';display:grid;place-items:center;flex:none;width:2rem;height:2rem;border-radius:8px;background:#e4f2e9;color:#33845a;font-weight:700}
+.plan-page .action-card .plan-heading strong {flex:1;min-width:0}

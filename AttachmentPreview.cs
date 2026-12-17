@@ -41,6 +41,18 @@ internal sealed partial class MobileSession
 
 internal sealed partial class DesktopWindow
 {
+    private static async Task<string> AttachmentThumbnail(MobileSession active, string id, string part, CancellationToken token)
+    {
+        var bytes = await active.ReadPreview(id, part, token);
+        if (bytes.Length > 4 * 1024 * 1024) return "";
+        string? type = bytes.AsSpan().StartsWith(new byte[] {137,80,78,71,13,10,26,10}) ? "image/png"
+            : bytes.AsSpan().StartsWith(new byte[] {255,216,255}) ? "image/jpeg"
+            : bytes.AsSpan().StartsWith("GIF87a"u8) || bytes.AsSpan().StartsWith("GIF89a"u8) ? "image/gif"
+            : bytes.Length >= 12 && bytes.AsSpan().StartsWith("RIFF"u8) && bytes.AsSpan(8).StartsWith("WEBP"u8) ? "image/webp"
+            : null;
+        return type is null ? "" : $"data:{type};base64,{Convert.ToBase64String(bytes)}";
+    }
+
     private async Task PreviewAttachment(MobileSession active, WebView2 source, string id, string part,
         string name, CancellationToken token)
     {
@@ -87,3 +99,4 @@ internal sealed partial class DesktopWindow
         form.ShowDialog(this);
     }
 }
+

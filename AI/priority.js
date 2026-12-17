@@ -519,7 +519,7 @@ el('insertWriting').onclick = () => {
 };
 const planner=createPlanner({
   rows:()=>activeAlerts(true,false), calendarRows:()=>[...records.values()].filter(r=>!['ignored','done'].includes(r.state)&&!muted.has(r.address)&&topic(r.subject)!=='ignore'&&folderPolicy(r.folderId)!=='exclude'&&(!inPeriod(r.date)||!snapshot||snapshot.has(r.id))), inventory:()=>[...records.values()].filter(r=>inPeriod(r.date)&&folderPolicy(r.folderId)!=='exclude'), allowed:r=>folderPolicy(r.folderId)!=='exclude', calendar:file=>advancedComposer.calendarFile(file), save, generation:()=>generation, ranks, levels,
-  download:(id,doc)=>advancedComposer.downloadPart(id,doc), preview:(id,doc)=>advancedComposer.previewPart(id,doc), detail:id=>advancedComposer.planDetail(id), indexPart:(...args)=>advancedComposer.indexPart(...args),
+  download:(id,doc)=>advancedComposer.downloadPart(id,doc), preview:(id,doc)=>advancedComposer.previewPart(id,doc), thumbnail:(id,doc)=>advancedComposer.thumbnailPart(id,doc), detail:id=>advancedComposer.planDetail(id), indexPart:(...args)=>advancedComposer.indexPart(...args),
   source:r=>{if(busy||draft)throw Error('Fermez la rédaction ou attendez la fin du chargement.');el('alertPanel').close();returnMail();requestOpen(r,el('app'),warningReason(r));},
   compose:(r,text)=>{if(busy||draft)throw Error('Terminez la rédaction en cours.');el('alertPanel').close();startDraft({id:r.id,subject:r.subject,replyTo:r.replyTo||r.address});el('draftBody').textContent=text;draft.touched=true;},
   async semantic(query,candidates,valid){
@@ -603,8 +603,9 @@ function renderDailyReminders(now = new Date()) {
     const start = new Date(reminder.when);
     const advance = reminder.advance ?? defaultAdvance;
     const trigger = Math.max(start.getTime() - advance * 60000, reminder.snooze ? new Date(reminder.snooze).getTime() : 0);
-    const id = reminder.key + ':' + reminder.when + ':' + reminder.snooze;
-    if (trigger <= now.getTime() && start.getTime() >= now.getTime() && !reminderSent.has(id) && !recorded.includes(id)) {
+    const id = reminder.identity;
+    const alreadyNotified = [id,...reminder.legacyKeys].some(key => reminderSent.has(key) || recorded.includes(key));
+    if (trigger <= now.getTime() && start.getTime() >= now.getTime() && !alreadyNotified) {
       reminderSent.add(id);
       writingRpc('dailyNotification',{message:reminder.when.slice(11,16)+' · '+reminder.subject.slice(0,170)})
         .then(async () => { recorded.push(id); await save('settings',settings); })
@@ -652,6 +653,7 @@ function action(label,fn){
 function directory(name){
   const title=document.createElement('h2'),form=document.createElement('form'),input=document.createElement('input'),status=document.createElement('p'),list=document.createElement('ul');
   const contacts=name==='contacts';
+  workspace.classList.add('directory-view');
   title.textContent=contacts?'Contacts':'Listes de diffusion';status.role='status';list.className='directory-list';
   input.type='search';input.placeholder='Nom ou adresse e-mail';input.ariaLabel='Rechercher un contact';input.maxLength=256;
   const submit=document.createElement('button');submit.textContent=contacts?'Rechercher':'Actualiser les listes';
@@ -666,8 +668,13 @@ function directory(name){
       if(seq!==requestVersion)return;
       status.textContent=items.length?items.length+' résultat(s)':contacts?'Aucun contact trouvé.':'Aucune liste associée à ce compte.';
       for(const item of items){
-        const li=document.createElement('li'),text=document.createElement('span');text.textContent=[item.name,item.email].filter(Boolean).join(' · ');
-        li.append(text,action('Écrire',()=>{
+        const li=document.createElement('li'), avatar=document.createElement('span'), info=document.createElement('div');
+        const display=item.name || item.email || 'Sans nom';
+        avatar.className='directory-avatar';avatar.textContent=contacts?display.trim().slice(0,1).toLocaleUpperCase('fr-FR'):'#';avatar.setAttribute('aria-hidden','true');
+        info.className='directory-info';const label=document.createElement('strong');label.textContent=display;info.append(label);
+        if(item.email && item.email!==display){const address=document.createElement('span');address.textContent=item.email;info.append(address);}
+        li.append(avatar,info,action('Écrire',()=>{
+          if(!item.email){status.textContent='Cette entrée ne contient pas d’adresse e-mail.';return;}
           if(busy){status.textContent='Opération en cours. Réessayez dans un instant.';return;}
           returnMail();if(!draft)startDraft();
           const field=el('to'),addresses=field.value.split(/[,;]/).map(v=>v.trim()).filter(Boolean);
@@ -685,7 +692,7 @@ function navigate(name){
   if(name==='settings'){advancedComposer.openPane('mail');if(el('settings').open)markModule('settings');return;}
   returnMail();
   if(name==='mail')return;
-  activeModule=name;markModule(name);columns.hidden=true;workspace.hidden=false;
+  activeModule=name;markModule(name);columns.hidden=true;workspace.hidden=false;workspace.classList.remove('directory-view');workspace.dataset.module=name;
   if(['agenda','docs','tasks','search'].includes(name)){
     const section=el('alert-'+name),marker=document.createComment(name);section.before(marker);
     mounted={section,marker};workspace.append(section);section.hidden=false;planner.view(name);
@@ -844,3 +851,5 @@ el('alertChat').onsubmit=async e=>{
   }catch(e){if(g===generation)report(e);}
   finally{answering=false;lock(false);paint();}
 };
+
+
