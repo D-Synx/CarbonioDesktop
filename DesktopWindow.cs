@@ -20,6 +20,7 @@ internal sealed partial class DesktopWindow : Form
         ["https://carbonio-desktop.invalid/ai/franz.js"] = ("CarbonioDesktop.AI.franz.js", "text/javascript"),
         ["https://carbonio-desktop.invalid/ai/mail-types.fr.json"] = ("CarbonioDesktop.AI.mail-types.fr.json", "application/json"),
         ["https://carbonio-desktop.invalid/ai/writing-examples.js"] = ("CarbonioDesktop.AI.writing-examples.js", "text/javascript"),
+        ["https://carbonio-desktop.invalid/ai/workday.js"] = ("CarbonioDesktop.AI.workday.js", "text/javascript"),
         ["https://carbonio-desktop.invalid/ai/planner.js"] = ("CarbonioDesktop.AI.planner.js", "text/javascript"),
         ["https://carbonio-desktop.invalid/ai/priority.js"] = ("CarbonioDesktop.AI.priority.js", "text/javascript"),
         ["https://carbonio-desktop.invalid/ai/runtime.js"] = ("CarbonioDesktop.AI.runtime.js", "text/javascript"),

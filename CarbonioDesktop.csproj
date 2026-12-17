@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
-    <Version>0.7.7.9</Version>
+    <Version>0.7.8.0</Version>
     <Product>Carbonio Desktop</Product>
     <AssemblyName>CarbonioDesktop</AssemblyName>
     <ApplicationIcon>CarbonioDesktop.ico</ApplicationIcon>
@@ -19,7 +19,7 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <PackageReference Include="ZXing.Net.Bindings.Windows.Compatibility" Version="0.16.17" />
     <EmbeddedResource Include="ZXing-LICENSE.txt" />
-    <EmbeddedResource Include="AI/writing-examples.js;AI/franz.js;AI/onnxruntime-LICENSE.txt;AI/cache/*.mjs;AI/cache/ort-wasm-simd-threaded.wasm;AI/cache/tokenizers-LICENSE;AI/priority.js;AI/planner.js;AI/SmolLM2-LICENSE.txt;AI/cache/runtime.js;AI/cache/wllama.wasm;AI/cache/default.gguf;AI/cache/wllama-LICENSE" LogicalName="CarbonioDesktop.AI.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="AI/writing-examples.js;AI/franz.js;AI/onnxruntime-LICENSE.txt;AI/cache/*.mjs;AI/cache/ort-wasm-simd-threaded.wasm;AI/cache/tokenizers-LICENSE;AI/priority.js;AI/workday.js;AI/planner.js;AI/SmolLM2-LICENSE.txt;AI/cache/runtime.js;AI/cache/wllama.wasm;AI/cache/default.gguf;AI/cache/wllama-LICENSE" LogicalName="CarbonioDesktop.AI.%(Filename)%(Extension)" />
     <EmbeddedResource Include="AI/mail-types.fr.json" LogicalName="CarbonioDesktop.AI.mail-types.fr.json" WithCulture="false" />
     <EmbeddedResource Include="Mail.html" />
     <EmbeddedResource Include="MessageRenderer.js" />

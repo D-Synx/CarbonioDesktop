@@ -804,3 +804,14 @@ dialog hr {width:100%;border:0;border-top:1px solid var(--line)}
 
 .plan-page .action-card .plan-heading::before {content:'✓';display:grid;place-items:center;flex:none;width:2rem;height:2rem;border-radius:8px;background:#e4f2e9;color:#33845a;font-weight:700}
 .plan-page .action-card .plan-heading strong {flex:1;min-width:0}
+
+#workdayPanel {max-width:65rem;margin:auto}
+#workdayPanel form {display:grid;gap:.8rem;padding:1rem;background:#edf5fc;border:1px solid #d5e5f4;border-radius:10px}
+#workdayPanel form label {display:grid;gap:.3rem}
+#workdayPanel form label:first-child {display:flex;align-items:center}
+#workdayPanel input[type=checkbox] {width:auto}
+#workdayJournal article,#workdayDigest {background:white;border:1px solid #d5e5f4;border-radius:8px;padding:.8rem;margin:.5rem 0}
+#workdayPopup {position:fixed;bottom:1rem;right:1rem;z-index:100;max-width:min(28rem, calc(100vw - 2rem));padding:.85rem;background:#fff;border:1px solid #b6d3ef;border-radius:10px;box-shadow:0 6px 26px #173a5833}
+#workdayPopup[hidden] {display:none}
+#workdayPopup button,#workdayJournal button {margin:.2rem;border-radius:6px;color:#245e90}
+#workdayPopup button[aria-pressed=true],#workdayJournal button[aria-pressed=true] {background:#dcecff}
