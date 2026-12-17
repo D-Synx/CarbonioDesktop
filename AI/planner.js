@@ -234,7 +234,14 @@ export function createPlanner(api){
     actions.append(button('Lire les détails',()=>enrich(r)),button('Résumé IA',()=>generate(r,false)),button('Proposer une réponse',()=>generate(r,true)));
     if(p.summary)c.append(node('p',p.summary));
     if(p.draft){c.append(node('p',p.draft));actions.append(button('Ouvrir en rédaction',()=>api.compose({...r,replyTo:p.detail?.replyTo},p.draft)));}
-    c.append(actions);return c;
+    c.append(actions);
+    if(view==='tasks'){
+      const options=node('details');options.className='task-options';
+      options.append(node('summary','Afficher les options'));
+      while(c.children.length>2)options.append(c.children[2]);
+      c.append(options);
+    }
+    return c;
   }
   async function generate(r,draft){
     const g=api.generation(),d=await enrich(r);
