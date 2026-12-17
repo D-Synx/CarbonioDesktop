@@ -787,3 +787,20 @@ dialog hr {width:100%;border:0;border-top:1px solid var(--line)}
 @media(max-width:600px){#modulePage[data-module=agenda] .cal-month {grid-template-columns:repeat(7,minmax(5rem,1fr))}.directory-list {grid-template-columns:1fr}}
 .plan-page .action-card .plan-heading::before {content:'✓';display:grid;place-items:center;flex:none;width:2rem;height:2rem;border-radius:8px;background:#e4f2e9;color:#33845a;font-weight:700}
 .plan-page .action-card .plan-heading strong {flex:1;min-width:0}
+
+/* Compact calendar, task cards and composer */
+#modulePage[data-module=agenda] .cal-month {min-height:0;grid-auto-rows:auto}
+#modulePage[data-module=agenda] .cal-month .cal-head {min-height:0;padding:.4rem}
+#modulePage[data-module=agenda] .cal-month .cal-cell {min-height:7rem}
+.task-options {margin-top:.65rem}
+.task-options>summary {color:#2871b9;cursor:pointer;font-size:.9rem}
+#alertPanel {width:calc(100vw - 1rem);max-width:none;height:calc(100vh - 1rem);max-height:none}
+.reading .compose {background:#f8fbff;border-color:#cfe0f1;box-shadow:0 6px 24px #25547a12}
+.compose-heading {color:#164d7b;border-bottom:1px solid #d5e5f4;padding-bottom:.75rem}
+.compose label {color:#285b84}
+.compose input,.compose textarea,.compose select {border-color:#bdd4ea;background:#fff;border-radius:6px}
+.compose input:focus,.compose textarea:focus {outline:2px solid #a9cff4;outline-offset:1px}
+.compose .composer-actions {background:#eaf3fc;border-radius:8px;padding:.7rem}
+
+.plan-page .action-card .plan-heading::before {content:'✓';display:grid;place-items:center;flex:none;width:2rem;height:2rem;border-radius:8px;background:#e4f2e9;color:#33845a;font-weight:700}
+.plan-page .action-card .plan-heading strong {flex:1;min-width:0}
