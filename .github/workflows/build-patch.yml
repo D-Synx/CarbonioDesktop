@@ -1,0 +1,26 @@
+name: Build patch executable
+on:
+  push:
+    branches:
+      - fix/0.7.7.7-patch1-reminders
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Prepare embedded assets
+        run: python AI/prepare.py
+      - name: Publish Windows executable
+        run: dotnet publish CarbonioDesktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
+      - name: Name executable
+        run: Rename-Item publish/CarbonioDesktop.exe CarbonioDesktop-0.7.7.7-patch1.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CarbonioDesktop-0.7.7.7-patch1
+          path: publish/CarbonioDesktop-0.7.7.7-patch1.exe
+          if-no-files-found: error
