@@ -31,7 +31,7 @@
   </section>
 </main>
 <main id="app" class="app" hidden>
-  <header><div class="app-brand"><img src="/theme/mark.png" alt="Carbonio" width="32" height="32"><small>UI Windows <span>{{APP_VERSION}}</span></small></div><button id="compose" class="primary">Nouveau message</button><form class="search" id="searchForm"><input id="filter" type="search" maxlength="300" aria-label="Rechercher dans le dossier" placeholder="Rechercher"><button>Rechercher</button></form><span id="account" class="account"></span><button id="showDailyReminders" type="button" aria-expanded="false" aria-controls="dailyReminders">Rappels du jour</button><button id="openWorkdayMascot" type="button" aria-label="Assistant de journée" aria-controls="workdayPanel" aria-expanded="false" title="Assistant de journée"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/theme/assistant.png"><img src="/theme/assistant.gif" width="36" height="36" alt=""></picture></button><button id="logout">Déconnexion</button></header>
+  <header><div class="app-brand"><img src="/theme/mark.png" alt="Carbonio" width="32" height="32"><small>UI Windows <span>{{APP_VERSION}}</span></small></div><button id="compose" class="primary">Nouveau message</button><form class="search" id="searchForm"><input id="filter" type="search" maxlength="300" aria-label="Rechercher dans le dossier" placeholder="Rechercher"><button>Rechercher</button></form><span id="account" class="account"></span><button id="showDailyReminders" type="button" aria-expanded="false" aria-controls="dailyReminders">Rappels du jour</button><button id="openWorkdayMascot" type="button" aria-label="Assistant de journée" aria-controls="workdayPanel" aria-expanded="false" title="Assistant de journée"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/theme/assistant.png"><img src="/theme/assistant.gif" width="36" height="36" alt=""></picture><span class="mascot-effect" aria-hidden="true"></span><span class="mascot-tongue" aria-hidden="true"></span></button><button id="logout">Déconnexion</button></header>
   <div id="status" class="status" hidden><span id="statusText" role="status"></span><button id="dismissStatus" aria-label="Fermer le message" title="Fermer le message">×</button></div>
 <nav id="moduleRail" aria-label="Applications Carbonio"><button type="button" data-module="mail" aria-label="Messagerie" title="Messagerie"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3z M3 6l9 7 9-7"/></svg><span id="mailBadge" hidden></span></button><button type="button" data-module="agenda" aria-label="Agenda" title="Agenda"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v16H4z M8 3v4m8-4v4M4 10h16m-12 5h4"/></svg></button><button type="button" data-module="contacts" aria-label="Contacts" title="Contacts"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 20v-1a6 6 0 0 0-12 0v1 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M16 6a3 3 0 0 1 0 6m1 3a5 5 0 0 1 4 5"/></svg></button><button type="button" data-module="groups" aria-label="Listes de diffusion" title="Listes de diffusion"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13 M3 6h.5M3 12h.5M3 18h.5"/></svg></button><button type="button" data-module="chats" aria-label="Chats" title="Chats"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 11a9 9 0 0 1-13 8l-5 2 1-5a9 9 0 1 1 17-5z M8 10h8m-8 4h5"/></svg></button><button type="button" data-module="docs" aria-label="Fichiers" title="Fichiers"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3z"/></svg></button><button type="button" data-module="tasks" aria-label="Tâches" title="Tâches"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M8 12l3 3 6-7"/></svg></button><button type="button" data-module="search" aria-label="Recherche" title="Recherche"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M15 15l6 6"/></svg></button><button type="button" data-module="workday" aria-label="Assistant de journée" title="Assistant de journée"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v3m0 14v3M2 12h3m14 0h3M8 12l3 3 5-6"/><circle cx="12" cy="12" r="8"/></svg></button><button type="button" data-module="settings" id="options" aria-label="Paramètres" title="Paramètres"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4l1-2h4l1 2 2 1 2 .3 2 3-1 2v3l1 2-2 3-2 .3-2 1-1 2h-4l-1-2-2-1-2-.3-2-3 1-2v-3l-1-2 2-3L7 5z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg></button></nav>
 <aside id="dailyReminders" aria-label="Rappels du jour" hidden>
@@ -41,6 +41,7 @@
 <aside id="workdayPopup" role="region" aria-label="Alerte de journée" hidden></aside>
 <section id="workdayPanel" hidden aria-labelledby="workdayHeading">
   <h2 id="workdayHeading">Assistant de journée</h2>
+  <label><input id="mascotReactions" type="checkbox" checked> Animer les réactions de la mascotte</label>
 
   <div class="workday-overview">
     <section aria-labelledby="workdayRemindersHeading"><h3 id="workdayRemindersHeading">Rappels du jour</h3>
@@ -313,7 +314,43 @@
     by('editor').inert = busy; by('options').disabled = busy;
     by('app').setAttribute('aria-busy',String(busy));
   }
+  const mascot = by('openWorkdayMascot');
+  const mascotReactions = by('mascotReactions');
+  const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+  const mascotEvents = new Set();
+  let mascotTimer;
+  let mascotCooldown = 0;
+  let mascotPriority = 0;
+  mascotReactions.checked = localStorage.getItem('carbonio.mascotReactions') !== 'off';
+  function clearMascotReaction() {
+    clearTimeout(mascotTimer);
+    delete mascot.dataset.reaction;
+    mascotPriority = 0;
+  }
+  function reactMascot(reaction, key) {
+    if (!mascotReactions.checked || motionPreference.matches || by('app').hidden) return;
+    if (key && mascotEvents.has(key)) return;
+    const priority = {info:1, happy:2, urgent:3, grimace:4}[reaction];
+    if (Date.now() < mascotCooldown && priority <= mascotPriority) return;
+    if (key) {
+      mascotEvents.add(key);
+      if (mascotEvents.size > 200) mascotEvents.delete(mascotEvents.values().next().value);
+    }
+    clearMascotReaction();
+    mascotCooldown = Date.now() + 1800;
+    mascotPriority = priority;
+    mascot.dataset.reaction = reaction;
+    mascotTimer = setTimeout(clearMascotReaction, 1800);
+  }
+  mascotReactions.onchange = () => {
+    localStorage.setItem('carbonio.mascotReactions', mascotReactions.checked ? 'on' : 'off');
+    if (!mascotReactions.checked) clearMascotReaction();
+  };
+  motionPreference.addEventListener('change', clearMascotReaction);
+  window.addEventListener('alert-account', () => { mascotEvents.clear(); mascotCooldown = 0; clearMascotReaction(); });
+
   function notice(text, error = false) {
+    if (text && error) reactMascot('grimace', 'error:' + text);
     by('statusText').textContent = text || '';
     by('status').classList.toggle('error',error);
     by('status').hidden = !text;
@@ -566,6 +603,8 @@
     if (requestedOptions) folderOptions.set(folder,requestedOptions);
     showCriteria();
     offset = page.offset; more = page.more;
+    const flagged = page.messages.find(item => (item.unread || folder === '4') && (folder === '4' || item.folderId === '4' || item.spamWarning));
+    if (flagged) reactMascot('grimace', 'junk:' + flagged.id);
     const count = page.messages.length;
     by('listRange').textContent = count ? (offset+1)+'–'+(offset+count) : '0 message';
     by('listRange').setAttribute('aria-label',count ? 'Messages '+(offset+1)+' à '+(offset+count) : 'Aucun message');

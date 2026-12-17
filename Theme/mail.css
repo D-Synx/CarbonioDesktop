@@ -826,3 +826,31 @@ dialog hr {width:100%;border:0;border-top:1px solid var(--line)}
 #workdayReminderItems :is(button,select) {margin:.2rem .3rem .2rem 0}
 .workday-settings {margin:1rem 0}
 .workday-settings > summary {cursor:pointer;color:#285b84}
+
+.app > header #openWorkdayMascot {position:relative}
+#openWorkdayMascot :is(.mascot-effect,.mascot-tongue) {display:none;pointer-events:none;position:absolute}
+#openWorkdayMascot[data-reaction] .mascot-effect {
+  display:block;z-index:1;right:-.45rem;top:-.4rem;font-size:.95rem;
+  animation:mascot-spark 1.8s ease-out both;
+}
+#openWorkdayMascot[data-reaction=urgent] img {animation:mascot-spin .75s ease-in-out}
+#openWorkdayMascot[data-reaction=urgent] .mascot-effect::after {content:"⚡"}
+#openWorkdayMascot[data-reaction=happy] img {animation:mascot-hop .45s ease-in-out 2}
+#openWorkdayMascot[data-reaction=happy] .mascot-effect::after {content:"💙 💕"}
+#openWorkdayMascot[data-reaction=info] img {animation:mascot-nod .5s ease-in-out}
+#openWorkdayMascot[data-reaction=info] .mascot-effect::after {content:"✦";color:#2773b8}
+#openWorkdayMascot[data-reaction=grimace] .mascot-effect::after {content:"💢"}
+#openWorkdayMascot[data-reaction=grimace] .mascot-tongue {
+  display:block;left:50%;top:55%;width:.36rem;height:.36rem;transform:translateX(-50%);
+  background:#e9598c;border:1px solid #9d3661;border-radius:0 0 .4rem .4rem;
+  animation:mascot-tongue 1.5s ease both;
+}
+@keyframes mascot-spin {to {transform:perspective(100px) rotateY(360deg)}}
+@keyframes mascot-hop {50% {transform:translateY(-5px) rotate(-8deg)}}
+@keyframes mascot-nod {50% {transform:rotate(12deg)}}
+@keyframes mascot-spark {0%,100% {opacity:0;transform:translateY(4px) scale(.5)} 25%,65% {opacity:1;transform:translateY(-4px) scale(1)}}
+@keyframes mascot-tongue {0%,100% {opacity:0} 20%,85% {opacity:1}}
+@media(prefers-reduced-motion:reduce) {
+  #openWorkdayMascot img {animation:none!important}
+  #openWorkdayMascot :is(.mascot-effect,.mascot-tongue) {display:none!important}
+}

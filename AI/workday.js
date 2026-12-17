@@ -200,6 +200,7 @@ export function createWorkday(api) {
         await remember(entry);
         if (!current() || !api.eligible(row)) return;
         show(entry);
+        reactMascot('urgent', 'suggestion:' + row.id);
         if (api.audio()) void api.speak(entry.message).catch(err => { error = err.message; render(); });
       } else await save();
     } catch (err) {

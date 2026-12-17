@@ -209,6 +209,14 @@ let generation = 0, memory, scanning = false, paused = false;
 let records = new Map(), muted = new Map(), history = [], settings = {};
 const levels=['Haut','Moyen','Bas'];
 const ranks=['À traiter aujourd’hui','Action à prévoir','Pour information'];
+function reactToMail(row) {
+  if (row.spamWarning || row.folderId === '4') {
+    reactMascot('grimace', 'junk:' + row.id);
+    return;
+  }
+  const reaction = ['urgent','happy','info'][ranks.indexOf(row.priority)];
+  if (reaction) reactMascot(reaction, 'classified:' + row.id);
+}
 let deletingRequest=false, answering=false;
 let run=null, snapshot=null, displayLimit=100;
 function monthStart(now=new Date()){
@@ -567,6 +575,8 @@ const reminderSent = new Set();
 let reminderAccount = '';
 function renderDailyReminders(now = new Date()) {
   const list = planner.upcomingToday(now);
+  const duplicate = list.find(item => item.legacyKeys.length > 1);
+  if (duplicate) reactMascot('grimace', 'duplicate:' + duplicate.identity);
   if (!el('dailyReminders').hidden) renderReminderItems('dailyReminder',list);
   if (!el('workdayPanel').hidden) renderReminderItems('workdayReminder',list);
   dispatchDailyReminders(now);
@@ -637,6 +647,7 @@ function dispatchDailyReminders(now = new Date()) {
   const accountGeneration = generation;
   const message = due.length === 1 ? reminderSpeech(due[0]).slice(0,230) : due.length+' rappels à venir. Ouvre « Rappels du jour » pour les consulter.';
   workday.reminder(message,due);
+  reactMascot('happy', 'reminder:' + due.map(item => item.identity).join('|'));
   const delivery = [];
   if(settings.reminderNotifications) delivery.push(writingRpc('dailyNotification',{message}));
   if(settings.reminderAudio) delivery.push(speakReminder(due.length === 1 ? reminderSpeech(due[0]) : message));
@@ -777,7 +788,7 @@ const workday = createWorkday({
       const row = {...mail,address:(mail.address||'').trim().toLowerCase(),priority,folderOnly:!!fixedRank[policy],
         modelKey:modelSelect.value || 'embedded',scanVersion:3,state:priority===ranks[2]?'info':'suggested'};
       await save('m:'+row.id,row);
-      if (valid()) records.set(row.id,row);
+      if (valid()) { records.set(row.id,row); reactToMail(row); }
     } finally { lock(false); }
   },
   high:()=>activeAlerts(true,true).filter(row=>row.priority===ranks[0]),
@@ -916,7 +927,7 @@ async function startScan(){
       if(['done','ignored'].includes(records.get(mail.id)?.state)){run.skipped++;return;}
       await save('m:'+row.id,row);
       if(g!==generation)return;
-      records.set(row.id,row);if(cue)run.rules++;else run.modelCount++;
+      records.set(row.id,row);if(!old)reactToMail(row);if(cue)run.rules++;else run.modelCount++;
 
     }
     const queue=[...messages.values()];
