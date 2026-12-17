@@ -785,3 +785,5 @@ dialog hr {width:100%;border:0;border-top:1px solid var(--line)}
 .document-thumb img {width:100%;height:100%;object-fit:contain;background:#eef3f8}
 .plan-page .document-card button,.plan-page .action-card button {color:#2464a2;background:#eef6ff;border:1px solid #cfe1f2;border-radius:6px;margin:.2rem .25rem .2rem 0}
 @media(max-width:600px){#modulePage[data-module=agenda] .cal-month {grid-template-columns:repeat(7,minmax(5rem,1fr))}.directory-list {grid-template-columns:1fr}}
+.plan-page .action-card .plan-heading::before {content:'✓';display:grid;place-items:center;flex:none;width:2rem;height:2rem;border-radius:8px;background:#e4f2e9;color:#33845a;font-weight:700}
+.plan-page .action-card .plan-heading strong {flex:1;min-width:0}
