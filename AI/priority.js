@@ -603,8 +603,9 @@ function renderDailyReminders(now = new Date()) {
     const start = new Date(reminder.when);
     const advance = reminder.advance ?? defaultAdvance;
     const trigger = Math.max(start.getTime() - advance * 60000, reminder.snooze ? new Date(reminder.snooze).getTime() : 0);
-    const id = reminder.key + ':' + reminder.when + ':' + reminder.snooze;
-    if (trigger <= now.getTime() && start.getTime() >= now.getTime() && !reminderSent.has(id) && !recorded.includes(id)) {
+    const id = reminder.identity;
+    const alreadyNotified = [id,...reminder.legacyKeys].some(key => reminderSent.has(key) || recorded.includes(key));
+    if (trigger <= now.getTime() && start.getTime() >= now.getTime() && !alreadyNotified) {
       reminderSent.add(id);
       writingRpc('dailyNotification',{message:reminder.when.slice(11,16)+' · '+reminder.subject.slice(0,170)})
         .then(async () => { recorded.push(id); await save('settings',settings); })
@@ -844,3 +845,4 @@ el('alertChat').onsubmit=async e=>{
   }catch(e){if(g===generation)report(e);}
   finally{answering=false;lock(false);paint();}
 };
+
