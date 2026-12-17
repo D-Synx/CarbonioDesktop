@@ -428,12 +428,12 @@ export function createPlanner(api){
     area.append(results);
     if(hits.length>limit)area.append(button('Afficher la suite',()=>{limit+=40;}));
   }
-  function upcomingToday(now = new Date()) {
+  function upcomingToday(now = new Date(), graceMs = 0) {
     const today = dayKey(now);
     const candidates = groupedEntries(api.calendarRows())
       .filter(({ item }) => ['suggested','accepted','automatic'].includes(item.state) &&
         !item.calendarHidden && item.when?.slice(0,10) === today &&
-        (!item.when.includes('T') || new Date(item.when) >= now));
+        (!item.when.includes('T') || new Date(item.when).getTime() >= now.getTime() - graceMs));
     const reminders = new Map();
     for (const {r,item,key,weight} of candidates) {
       // Only merge categories when the conversation, subject and exact time agree.

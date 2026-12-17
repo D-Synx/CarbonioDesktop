@@ -403,7 +403,9 @@ function paint() {
       deletingRequest=true;
       try{await save('chat',updated);if(g===generation){history=updated;paint();}}
       finally{deletingRequest=false;if(g===generation)paint();}
-    });remove.disabled=answering || deletingRequest;block.append(remove);transcript.append(block);
+    });remove.disabled=answering || deletingRequest;block.append(remove);
+    if(history[i+1]) block.append(control('Écouter la suggestion',()=>speakReminder(history[i+1].replace(/^Assistant · /,''))));
+    transcript.append(block);
   }
 }
 async function account(key) {
@@ -590,43 +592,104 @@ function renderDailyReminders(now = new Date()) {
         renderDailyReminders();
       } catch (error) { el('dailyReminderStatus').textContent = error.message; }
     };
-    card.append(title,when,advance,open); panel.append(card);
+    const listen = control('Écouter', async () => {
+      try { await speakReminder(reminderSpeech(reminder)); }
+      catch (error) { el('dailyReminderStatus').textContent = error.message; }
+    });
+    card.append(title,when,advance,open,listen); panel.append(card);
   }
-  if (!settings.reminderNotifications || !memory || !folderLayoutKey) return;
+  dispatchDailyReminders(now);
+}
+function reminderSpeech(reminder) {
+  const time = reminder.when.includes('T') ? ' à '+reminder.when.slice(11,16).replace(':',' h ') : '';
+  return 'Rappel'+time+' : '+reminder.subject;
+}
+function speakReminder(message) {
+  return writingRpc('piperSpeak',{message:message.replace(/\s+/g,' ').slice(0,690)});
+}
+function dispatchDailyReminders(now = new Date()) {
+  if ((!settings.reminderNotifications && !settings.reminderAudio) || !memory || !folderLayoutKey) return;
   if (reminderAccount !== folderLayoutKey) { reminderAccount = folderLayoutKey; reminderSent.clear(); }
-  const defaultAdvance = Number.isFinite(Number(settings.reminderAdvance)) ? Number(settings.reminderAdvance) : 30;
+  const defaultAdvance = settings.reminderAdvance ?? 30;
   const today = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
   if (settings.reminderNotified?.date !== today) settings.reminderNotified = {date:today, keys:[]};
   const recorded = settings.reminderNotified.keys;
-  for (const reminder of list) {
+  const due = [];
+  for (const reminder of planner.upcomingToday(now, 5 * 60000)) {
     if (!reminder.when.includes('T')) continue;
     const start = new Date(reminder.when);
     const advance = reminder.advance ?? defaultAdvance;
     const trigger = Math.max(start.getTime() - advance * 60000, reminder.snooze ? new Date(reminder.snooze).getTime() : 0);
     const id = reminder.identity;
     const alreadyNotified = [id,...reminder.legacyKeys].some(key => reminderSent.has(key) || recorded.includes(key));
-    if (trigger <= now.getTime() && start.getTime() >= now.getTime() && !alreadyNotified) {
-      reminderSent.add(id);
-      writingRpc('dailyNotification',{message:reminder.when.slice(11,16)+' · '+reminder.subject.slice(0,170)})
-        .then(async () => { recorded.push(id); await save('settings',settings); })
-        .catch(() => { reminderSent.delete(id); });
-    }
+    if (trigger <= now.getTime() && !alreadyNotified) due.push(reminder);
   }
+  if(!due.length)return;
+  for(const reminder of due) reminderSent.add(reminder.identity);
+  const accountGeneration = generation;
+  const message = due.length === 1 ? reminderSpeech(due[0]).slice(0,230) : due.length+' rappels à venir. Ouvre « Rappels du jour » pour les consulter.';
+  notice(message);
+  const delivery = [];
+  if(settings.reminderNotifications) delivery.push(writingRpc('dailyNotification',{message}));
+  if(settings.reminderAudio) delivery.push(speakReminder(due.length === 1 ? reminderSpeech(due[0]) : message));
+  Promise.allSettled(delivery).then(async results=>{
+    if(accountGeneration!==generation)return;
+    for(const reminder of due) recorded.push(reminder.identity);
+    if(results.some(result=>result.status==='rejected'))
+      notice(message+' Une notification ou la lecture audio a échoué.',true);
+    try { await save('settings',settings); }
+    catch(error) { notice(error.message,true); }
+  });
 }
 function syncReminderSettings() {
   const advance = settings.reminderAdvance ?? 30;
   el('reminderAdvance').value = String(advance);
   el('reminderNotifications').checked = !!settings.reminderNotifications;
+  el('reminderAudio').checked = !!settings.reminderAudio;
+  writingRpc('piperState').then(showPiperState).catch(()=>{});
 }
-for (const id of ['reminderAdvance','reminderNotifications']) el(id).onchange = async () => {
+for (const id of ['reminderAdvance','reminderNotifications','reminderAudio']) el(id).onchange = async () => {
   settings.reminderAdvance = Number(el('reminderAdvance').value);
   settings.reminderNotifications = el('reminderNotifications').checked;
+  settings.reminderAudio = el('reminderAudio').checked;
   try { await save('settings',settings); renderDailyReminders(); }
-  catch(e) { el('scanInfo').textContent = e.message; }
+  catch(e) { el('reminderSettingsStatus').textContent = e.message; }
 };
 window.addEventListener('writing-settings', syncReminderSettings);
 window.addEventListener('alert-account', () => { reminderSent.clear(); setReminderPanel(false); });
-setInterval(() => renderDailyReminders(), 30000);
+function showPiperState(installed) {
+  el('installPiper').hidden = installed;
+  el('testPiper').disabled = !installed;
+  el('reminderAudio').disabled = !installed;
+}
+async function reminderSettingAction(button, action) {
+  button.disabled = true;
+  const status = el('reminderSettingsStatus');
+  status.textContent = 'En cours…';
+  try { status.textContent = await action(); }
+  catch(error) { status.textContent = error.message; }
+  finally { button.disabled = false; }
+}
+el('installPiper').onclick = e => reminderSettingAction(e.currentTarget, async()=>{
+  showPiperState(await writingRpc('piperInstall'));
+  return 'Piper · SIWIS Medium est prêt.';
+});
+el('testPiper').onclick = e => reminderSettingAction(e.currentTarget, async()=>{
+  await speakReminder('Bonjour. Votre réunion commence dans une heure, à onze heures trente.');
+  return 'Lecture terminée.';
+});
+el('testReminderNotification').onclick = e => reminderSettingAction(e.currentTarget, async()=>{
+  await writingRpc('dailyNotification',{message:'Test de notification Carbonio.'});
+  return 'Notification demandée à Windows. Vérifie le centre de notifications si elle ne s’affiche pas.';
+});
+channel.addEventListener('message', ({data})=>{
+  if(data.type!=='reminderTick')return;
+  if(el('dailyReminders').hidden) dispatchDailyReminders();
+  else renderDailyReminders();
+});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)dispatchDailyReminders();
+});
 el('autoWeekScan').onchange=async()=>{settings.autoWeekScan=el('autoWeekScan').checked;try{await save('settings',settings);scheduleWeekScan();}catch(e){report(e);}};
 window.addEventListener('alert-folders-ready',()=>{foldersReady=true;scheduleWeekScan();});
 window.addEventListener('alert-account',e=>account(e.detail).catch(report));

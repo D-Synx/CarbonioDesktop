@@ -21,9 +21,23 @@ internal sealed partial class DesktopWindow
             if (active == null) throw new InvalidOperationException("La session est fermée.");
             var token = lifetime.Token;
             var action = Required(input,"action",40);
-            if (action is not ("files" or "forgetFiles" or "writingState" or "writingInstall" or "writingCancel" or "writingRemove" or "writingGenerate" or "dailyNotification")) await CheckActiveSession(active,token);
+            if (action is not ("files" or "forgetFiles" or "writingState" or "writingInstall" or "writingCancel" or "writingRemove" or "writingGenerate" or "dailyNotification" or "piperState" or "piperInstall" or "piperSpeak")) await CheckActiveSession(active,token);
             switch (action)
             {
+                case "piperState":
+                    value = PiperVoice.Installed;
+                    break;
+                case "piperInstall":
+                    try { await PiperVoice.Install(token); }
+                    catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or IOException or OperationCanceledException)
+                    { throw new InvalidOperationException("Téléchargement de Piper impossible. Vérifiez la connexion et l’espace disque.", ex); }
+                    value = PiperVoice.Installed;
+                    break;
+                case "piperSpeak":
+                    try { await PiperVoice.Speak(Required(input, "message", 700), () => ReferenceEquals(active, session), token); }
+                    catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or OperationCanceledException)
+                    { throw new InvalidOperationException("Lecture Piper indisponible.", ex); }
+                    break;
                 case "dailyNotification":
                     string reminder = Required(input,"message",240);
                     reminderNotification ??= new NotifyIcon { Icon = defaultIcon ?? SystemIcons.Application, Visible = true };

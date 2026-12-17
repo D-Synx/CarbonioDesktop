@@ -53,6 +53,7 @@ internal sealed partial class DesktopWindow : Form
     private bool busy;
 
     private NotifyIcon? reminderNotification;
+    private readonly System.Windows.Forms.Timer reminderTimer = new() { Interval = 15000 };
     private readonly Icon? defaultIcon;
     private readonly Icon? regionIcon;
 
@@ -91,8 +92,11 @@ internal sealed partial class DesktopWindow : Form
         Controls.Add(startup);
         retry.Click += async (_, _) => await LoadInterface();
         Shown += async (_, _) => await LoadInterface();
+        reminderTimer.Tick += (_, _) => { if (ready && session != null) Post("reminderTick"); };
+        reminderTimer.Start();
         FormClosed += (_, _) =>
         {
+            reminderTimer.Dispose();
             reminderNotification?.Dispose();
             lifetime.Cancel();
             session?.Dispose();
