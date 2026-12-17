@@ -626,7 +626,7 @@ function speakReminder(message) {
   return writingRpc('piperSpeak',{message:message.replace(/\s+/g,' ').slice(0,690)});
 }
 function dispatchDailyReminders(now = new Date()) {
-  if ((!settings.reminderNotifications && !settings.reminderAudio) || !memory || !folderLayoutKey) return;
+  if ((!settings.reminderNotifications && !settings.reminderAudio && !workday.attentionEnabled()) || !memory || !folderLayoutKey) return;
   if (reminderAccount !== folderLayoutKey) { reminderAccount = folderLayoutKey; reminderSent.clear(); }
   const defaultAdvance = settings.reminderAdvance ?? 30;
   const today = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
@@ -649,13 +649,14 @@ function dispatchDailyReminders(now = new Date()) {
   workday.reminder(message,due);
   reactMascot('happy', 'reminder:' + due.map(item => item.identity).join('|'));
   const delivery = [];
-  if(settings.reminderNotifications) delivery.push(writingRpc('dailyNotification',{message}));
-  if(settings.reminderAudio) delivery.push(speakReminder(due.length === 1 ? reminderSpeech(due[0]) : message));
+  const discreet = workday.attentionEnabled();
+  if(settings.reminderNotifications && !discreet) delivery.push(writingRpc('dailyNotification',{message}));
+  if(settings.reminderAudio && !discreet) delivery.push(speakReminder(due.length === 1 ? reminderSpeech(due[0]) : message));
   Promise.allSettled(delivery).then(async results=>{
     if(accountGeneration!==generation)return;
     for(const reminder of due) recorded.push(reminder.identity);
     if(results.some(result=>result.status==='rejected'))
-      notice(message+' Une notification ou la lecture audio a échoué.',true);
+      notice('Une notification ou la lecture audio a échoué.',true);
     try { await save('settings',settings); }
     catch(error) { notice(error.message,true); }
   });
@@ -717,6 +718,7 @@ window.addEventListener('open-alerts',()=>{selectView('results');paint();el('ale
 const rail=el('moduleRail'), workspace=el('modulePage'), columns=document.querySelector('.columns');
 let activeModule='mail',mounted=null,requestVersion=0;
 function markModule(name){
+  if(name==='agenda' || name==='workday' || name==='settings') workday.closePopup();
   for(const button of rail.querySelectorAll('button')){
     if(button.dataset.module===name)button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
@@ -772,6 +774,8 @@ function directory(name){
 }
 const workday = createWorkday({
   save, ready:()=>!!memory && foldersReady, busy:()=>working || scanning,
+  urgentReminder:row=>(planner.override(row.id) || fixedRank[folderPolicy(row.source?.folderId)] || row.source?.priority)===ranks[0],
+  canPresent:()=>!el('app').hidden && activeModule!=='agenda' && activeModule!=='workday' && !document.querySelector('dialog[open]'),
   folders:()=>folders.filter(folder=>folderPolicy(folder.id)!=='exclude').sort((a,b)=>Number(b.id==='2')-Number(a.id==='2')),
   eligible:row=>folderPolicy(records.get(row.messageId || row.id)?.folderId ?? row.folderId ?? row.source?.folderId)==='exclude' ? false :
     !muted.has((row.address ?? row.source?.address ?? '').trim().toLowerCase()) &&
@@ -826,6 +830,7 @@ function navigate(name){
   if(name==='mail')return;
   activeModule=name;markModule(name);columns.hidden=true;workspace.hidden=false;workspace.classList.remove('directory-view');workspace.dataset.module=name;
   if(name==='workday'){
+    workday.opened();
     el('workdayPanel').hidden=false;
     const section=el('workdayPanel'), marker=document.createComment(name);section.before(marker);
     mounted={section,marker};workspace.append(section);workday.render();

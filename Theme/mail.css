@@ -811,7 +811,7 @@ dialog hr {width:100%;border:0;border-top:1px solid var(--line)}
 #workdayPanel form label:first-child {display:flex;align-items:center}
 #workdayPanel input[type=checkbox] {width:auto}
 #workdayJournal article,#workdayDigest {background:white;border:1px solid #d5e5f4;border-radius:8px;padding:.8rem;margin:.5rem 0}
-#workdayPopup {position:fixed;bottom:1rem;right:1rem;z-index:100;max-width:min(28rem, calc(100vw - 2rem));padding:.85rem;background:#fff;border:1px solid #b6d3ef;border-radius:10px;box-shadow:0 6px 26px #173a5833}
+#workdayPopup {position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:100;width:min(30rem, calc(100vw - 2rem));padding:1.35rem;box-sizing:border-box;text-align:center;background:#fff;border:1px solid #b6d3ef;border-radius:16px;box-shadow:0 12px 40px #173a5840}
 #workdayPopup[hidden] {display:none}
 #workdayPopup button,#workdayJournal button {margin:.2rem;border-radius:6px;color:#245e90}
 #workdayPopup button[aria-pressed=true],#workdayJournal button[aria-pressed=true] {background:#dcecff}
@@ -854,3 +854,11 @@ dialog hr {width:100%;border:0;border-top:1px solid var(--line)}
   #openWorkdayMascot img {animation:none!important}
   #openWorkdayMascot :is(.mascot-effect,.mascot-tongue) {display:none!important}
 }
+
+.workday-mascot-anchor {position:relative;flex:none}
+.app > header #openWorkdayMascot {display:grid;place-items:center}
+#workdayBubble {position:absolute;top:calc(100% + .4rem);right:0;z-index:101;background:#edf6ff;color:#174e83;border:1px solid #a9cbec;border-radius:9px;box-shadow:0 4px 14px #173a5830}
+#workdayBubble[hidden] {display:none}
+#workdayPopup progress {display:block;width:100%;height:.65rem;margin:.75rem 0;accent-color:#2874bf}
+#workdayPopup img {vertical-align:middle}
+#workdayPanel form .workday-attention-setting {display:flex;align-items:center}

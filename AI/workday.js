@@ -8,7 +8,7 @@ export function createWorkday(api) {
   const popup = document.getElementById('workdayPopup');
   const form = panel.querySelector('form');
   let state = {}, accountVersion = 0, running = false, configVersion = 0;
-  let nextPoll = 0, inboxCursor = 0, signature = '', hidePopup, error = '';
+  let nextPoll = 0, inboxCursor = 0, signature = '', error = '';
   const checked = new Set();
 
   function save() { return api.save('workday', state); }
@@ -27,11 +27,94 @@ export function createWorkday(api) {
     node.textContent = value;
     target.append(node);
   }
+  const bubble = document.getElementById('workdayBubble');
+  const countdown = popup.querySelector('progress');
+  const pending = new Map();
+  const presented = new Set();
+  const idleDelay = 45000, recentActivity = 8000, displayDuration = 15000, expiry = 5 * 60000;
+  let lastActivity = performance.now(), activityObserved = false, visibleSince = 0, lastPresentation = -Infinity;
+
   function closePopup() {
-    clearTimeout(hidePopup);
+    bubble.hidden = true;
     popup.hidden = true;
-    popup.replaceChildren();
   }
+  function canPresent() {
+    return !document.hidden && document.hasFocus() && api.canPresent();
+  }
+  function showNextAlert(now = performance.now()) {
+    if (!canPresent() || !state.attentionAlerts) {
+      closePopup();
+      lastActivity = now;
+      return;
+    }
+    const age = now - visibleSince;
+    if (!popup.hidden) {
+      countdown.value = Math.max(0, displayDuration - age);
+      if (age >= displayDuration) closePopup();
+      return;
+    }
+    if (!bubble.hidden) {
+      if (age >= 8000 || now - lastActivity >= idleDelay) closePopup();
+      return;
+    }
+    for (const [id, item] of pending) {
+      if (now >= item.expires || (item.entry.messageId && !api.eligible(item.entry))) pending.delete(id);
+    }
+    if (now - lastPresentation < 60000) return;
+    const inactiveFor = now - lastActivity;
+    const idle = inactiveFor >= idleDelay;
+    if (!idle && (!activityObserved || inactiveFor > recentActivity)) return;
+    const item = [...pending.values()].filter(item => !idle || item.urgent)
+      .sort((a,b) => Number(b.urgent) - Number(a.urgent))[0];
+    if (!item) return;
+    pending.delete(item.entry.id);
+    presented.add(item.entry.id);
+    if (presented.size > 200) presented.delete(presented.values().next().value);
+    visibleSince = lastPresentation = now;
+    if (idle) {
+      countdown.value = displayDuration;
+      popup.hidden = false;
+    } else bubble.hidden = false;
+  }
+  function queueAlert(entry, urgent, lifetime = expiry) {
+    if (lifetime <= 0 || !state.attentionAlerts || presented.has(entry.id) || pending.has(entry.id)) return;
+    if (pending.size >= 30) pending.delete(pending.keys().next().value);
+    pending.set(entry.id, { entry, urgent, expires:performance.now() + Math.min(expiry,lifetime) });
+    showNextAlert();
+  }
+  function onActivity() {
+    const now = performance.now();
+    const wasCenter = !popup.hidden;
+    activityObserved = true;
+    lastActivity = now;
+    if (wasCenter) closePopup();
+    else showNextAlert(now);
+  }
+  let previousPointer;
+  document.addEventListener('pointermove', event => {
+    if (previousPointer && previousPointer.x === event.clientX && previousPointer.y === event.clientY) return;
+    previousPointer = { x:event.clientX, y:event.clientY };
+    onActivity();
+  }, { passive:true });
+  document.addEventListener('pointerdown', event => {
+    if (!popup.contains(event.target)) onActivity();
+  }, true);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && (!popup.hidden || !bubble.hidden)) closePopup();
+    else onActivity();
+  });
+  document.addEventListener('visibilitychange', () => { lastActivity = performance.now(); activityObserved = false; closePopup(); });
+  for (const event of ['blur','focus']) window.addEventListener(event, () => {
+    lastActivity = performance.now();
+    activityObserved = false;
+    closePopup();
+  });
+  for (const control of [bubble, popup.querySelector('button')])
+    control.onclick = () => { closePopup(); pending.clear(); api.navigate(); };
+  setInterval(() => {
+    if (pending.size || !popup.hidden || !bubble.hidden) showNextAlert();
+  }, 200);
+
   function journalRow(target, entry) {
     paragraph(target, entry.subject || entry.message);
     if (entry.reason) paragraph(target, entry.reason);
@@ -55,14 +138,6 @@ export function createWorkday(api) {
       target.append(control);
     }
   }
-  function show(entry) {
-    closePopup();
-    popup.hidden = false;
-    journalRow(popup, entry);
-    popup.append(button('Voir le journal', () => { closePopup(); api.navigate(); }));
-    popup.append(button('Fermer', closePopup));
-    hidePopup = setTimeout(closePopup, 15000);
-  }
   function render() {
     if (!panel.isConnected) return;
     const digest = panel.querySelector('#workdayDigest');
@@ -80,6 +155,7 @@ export function createWorkday(api) {
     }
   }
   function loadForm() {
+    form.elements.attentionAlerts.checked = !!state.attentionAlerts;
     form.elements.enabled.checked = !!state.enabled;
     form.elements.context.value = state.context || '';
     form.elements.model.value = state.model || 'local';
@@ -92,6 +168,11 @@ export function createWorkday(api) {
     signature = '';
     error = '';
     checked.clear();
+    pending.clear();
+    presented.clear();
+    lastActivity = performance.now();
+    lastPresentation = -Infinity;
+    activityObserved = false;
     closePopup();
     loadForm();
     render();
@@ -99,6 +180,9 @@ export function createWorkday(api) {
   form.onsubmit = async event => {
     event.preventDefault();
     state.enabled = form.elements.enabled.checked;
+    state.attentionAlerts = form.elements.attentionAlerts.checked;
+    pending.clear();
+    closePopup();
     state.context = form.elements.context.value.trim();
     state.model = form.elements.model.value;
     configVersion++;
@@ -118,8 +202,10 @@ export function createWorkday(api) {
   }
   function reminder(message, reminders) {
     const entry = { id:JSON.stringify(['reminder',dateKey(),...reminders.map(row=>row.identity)]), message };
-    show(entry);
-    if (state.enabled && api.ready()) void remember(entry).catch(err => { error = err.message; render(); });
+    const end = Math.max(...reminders.map(row=>new Date(row.when).getTime()));
+    const urgent = reminders.some(row => api.urgentReminder(row) || new Date(row.when).getTime() - Date.now() <= 15 * 60000);
+    queueAlert(entry, urgent, Math.max(0, end - Date.now() + 30000));
+    if (api.ready()) void remember(entry).catch(err => { error = err.message; render(); });
   }
   async function refresh() {
     if (!state.enabled || running || !api.ready() || api.busy() || Date.now() < nextPoll) return;
@@ -199,9 +285,9 @@ export function createWorkday(api) {
         state.notified = { day:today, ids:[...notified].slice(-150) };
         await remember(entry);
         if (!current() || !api.eligible(row)) return;
-        show(entry);
+        queueAlert(entry, true);
         reactMascot('urgent', 'suggestion:' + row.id);
-        if (api.audio()) void api.speak(entry.message).catch(err => { error = err.message; render(); });
+        if (!state.attentionAlerts && api.audio()) void api.speak(entry.message).catch(err => { error = err.message; render(); });
       } else await save();
     } catch (err) {
       if (current()) error = err.message;
@@ -210,5 +296,7 @@ export function createWorkday(api) {
       render();
     }
   }
-  return {reset, render, refresh, reminder};
+  return {reset, render, refresh, reminder, closePopup,
+    opened() { closePopup(); pending.clear(); },
+    attentionEnabled:()=>!!state.attentionAlerts};
 }
