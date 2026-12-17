@@ -404,12 +404,28 @@ export function createPlanner(api){
   }
   function upcomingToday(now = new Date()) {
     const today = dayKey(now);
-    return groupedEntries(api.calendarRows())
+    const candidates = groupedEntries(api.calendarRows())
       .filter(({ item }) => ['suggested','accepted','automatic'].includes(item.state) &&
         !item.calendarHidden && item.when?.slice(0,10) === today &&
-        (!item.when.includes('T') || new Date(item.when) >= now))
-      .map(({r,item,key}) => ({ id:r.id, subject:r.subject, kind:item.kind,
-        when:item.when, snooze:item.snooze || '', state:item.state, advance:item.reminderAdvance, key, source:r }))
+        (!item.when.includes('T') || new Date(item.when) >= now));
+    const reminders = new Map();
+    for (const {r,item,key,weight} of candidates) {
+      // Only merge categories when the conversation, subject and exact time agree.
+      // An undated time is insufficient evidence that two actions are the same.
+      const thread = JSON.parse(key)[0];
+      const identity = item.when.includes('T')
+        ? JSON.stringify([thread,cleanSubject(r.subject),item.when,item.snooze || ''])
+        : key;
+      const previous = reminders.get(identity);
+      const legacyKeys = previous ? previous.legacyKeys : [];
+      legacyKeys.push(key + ':' + item.when + ':' + (item.snooze || ''));
+      if (!previous || weight > previous.weight) {
+        reminders.set(identity,{ id:r.id, subject:r.subject, kind:item.kind,
+          when:item.when, snooze:item.snooze || '', state:item.state,
+          advance:item.reminderAdvance, key, identity, source:r, weight, legacyKeys });
+      }
+    }
+    return [...reminders.values()]
       .sort((a,b) => a.when.localeCompare(b.when) || a.subject.localeCompare(b.subject,'fr'));
   }
   return {upcomingToday,
@@ -421,3 +437,4 @@ export function createPlanner(api){
     view(v){view=v;limit=40;notice='';render();},reset(){anchor=new Date();mode='month';selected=null;data=new Map();view='';query='';semantic.clear();notice='';indexing=false;signature='';for(const v of screens)document.getElementById('alert-'+v).replaceChildren();},
     projection,restore(id,p){data.set(id,p);},override:id=>get(id).rank,refresh(){if(screens.includes(view)){const s=rows().map(r=>r.id+r.priority).join('|')+':'+version;if(signature!==s){signature=s;render();}}}};
 }
+
