@@ -1323,7 +1323,56 @@ async function dailyComposeTo({recipient,subject},valid) {
     dailyChatAction([name,email].filter(Boolean).join(' · '),()=>openDailyComposition(email,subject))),
     dailyChatAction('Saisir une autre adresse',()=>openDailyComposition('',subject)));
 }
-function dailyChatProposal(plan,replyMail) {
+function insertDailyDraft(subject, body, target) {
+  if (!dailyChatPreferences().drafts) return;
+  if (busy || (draft ?? null) !== target) throw Error('Le brouillon a changé. Relance la demande dans le message voulu.');
+  if (!draft) startDraft();
+  if (!draft) return;
+  const field = el('draftSubject'), editor = el('draftBody');
+  if (subject && !field.value.trim()) field.value = subject;
+  editor.focus();
+  const range = document.createRange();
+  range.selectNodeContents(editor);
+  range.collapse(false);
+  const selection = getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
+  const prefix = editor.innerText.trim() ? '\n\n' : '';
+  if (!document.execCommand('insertText', false, prefix + body))
+    throw Error('Le texte n’a pas pu être inséré. Réessaie depuis le brouillon.');
+  draft.touched = true;
+}
+
+async function dailyWriteInDraft(question, detail, valid) {
+  if (!dailyChatPreferences().drafts) {
+    dailyChatLine('assistant','Active « Préparer des brouillons » dans les options du tchat.');
+    return;
+  }
+  if (busy) throw Error('Attends la fin de l’opération en cours.');
+  const target = draft ?? null, editor = el('draftBody');
+  const original = target && editor.innerHTML;
+  dailyStage('Recherche d’un modèle de mail…');
+  const topic = question.replace(/\b(?:d[eé]placer|bouger|d[eé]m[eé]nager)\s+(?:(?:du|le|des|les|un|l[’'])\s*)?mat[eé]riel\b/gi,'transfert de matériel');
+  const example = await writingExample(topic,'');
+  if (!valid()) return;
+  const result = example ? null : await dailyChatModel(
+    'Rédige un modèle de mail professionnel en français. Réponds uniquement en JSON {"subject":"objet","body":"message"}. Utilise des champs entre crochets pour les détails manquants. N’invente aucun fait.',
+    {consigne:question},valid,{detail,limit:detail ? 260 : 200});
+  if (!valid()) return;
+  const plan = example ? {subject:example.objet,body:example.message} : dailyChatObject(result);
+  const subject = typeof plan.subject === 'string' ? plan.subject.trim().slice(0,250) : '';
+  const body = typeof plan.body === 'string' ? plan.body.trim().slice(0,4000) : '';
+  if (!body) throw Error('Aucun texte de mail exploitable. Précise le sujet de ton message.');
+  if ((draft ?? null) !== target) throw Error('Le brouillon a changé. Relance la demande dans le message voulu.');
+  if (target && (editor.innerText.trim() || editor.innerHTML !== original)) {
+    dailyChatProposal({subject,body},null,target);
+    return;
+  }
+  insertDailyDraft(subject,body,target);
+  dailyChatLine('assistant','Texte inséré dans la rédaction. Relis le message et complète les champs entre crochets s’il y en a avant d’utiliser « Envoyer ».');
+}
+
+function dailyChatProposal(plan,replyMail,target = null) {
   const body = typeof plan.body === 'string' ? plan.body.trim().slice(0,4000) : '';
   if (!body) throw Error('Le modèle n’a pas proposé de texte. Précise ta demande.');
   const subject = typeof plan.subject === 'string' ? plan.subject.trim().slice(0,250) : '';
@@ -1334,8 +1383,13 @@ function dailyChatProposal(plan,replyMail) {
   edit.setAttribute('aria-label','Texte du brouillon à relire');
   edit.value = body;
   article.append(edit);
-  dailyChatActions(article,dailyChatAction('Ouvrir dans la rédaction',()=>{
+  dailyChatActions(article,dailyChatAction(target ? 'Ajouter au brouillon' : 'Ouvrir dans la rédaction',()=>{
     if (!dailyChatPreferences().drafts) return;
+    if (target) {
+      if (!edit.value.trim()) throw Error('Le texte est vide.');
+      insertDailyDraft(subject,edit.value.trim(),target);
+      return;
+    }
     if (busy || draft) throw Error('Termine la rédaction en cours.');
     if (replyMail && (!dailyChatPreferences().mail || !dailyChatMailAllowed(replyMail) || warningReason(replyMail)))
       throw Error('Ce mail ne peut pas servir de source à une réponse.');
@@ -1401,6 +1455,12 @@ dailyChatForm.onsubmit = async event => {
     }
     const detail = prefs.mode === 'detail';
     const normalized = question.toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu,'').replace(/[?!.,]+$/g,'').trim();
+    const writeCommand = /^(?:(?:je veux|je voudrais|peux-tu|tu peux) )?(?:ecri[st]|ecrire|redige|rediger|prepare|preparer|insere|inserer|ajoute|ajouter)\b/.test(normalized);
+    if (writeCommand && (/\bdans (?:le|ce|mon) (?:mail|message|brouillon)\b/.test(normalized) ||
+        /\b(?:mail|courriel|message) type\b/.test(normalized))) {
+      await dailyWriteInDraft(question,detail,valid);
+      return;
+    }
     if (/^(?:bonjour|salut|hello|coucou)$/.test(normalized)) {
       dailyChatLine('assistant','Bonjour ! Je peux te faire le point du jour, retrouver un mail ou t’aider à rédiger.');
       return;

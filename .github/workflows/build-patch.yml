@@ -2,7 +2,7 @@ name: Build patch executable
 on:
   push:
     branches:
-      - fix/0.7.8.9-tchat-destinataires
+      - fix/0.7.8.10-tchat-brouillon
 permissions:
   contents: read
 jobs:
@@ -18,9 +18,9 @@ jobs:
       - name: Publish Windows executable
         run: dotnet publish CarbonioDesktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
       - name: Name executable
-        run: Rename-Item publish/CarbonioDesktop.exe CarbonioDesktop-0.7.8.9.exe
+        run: Rename-Item publish/CarbonioDesktop.exe CarbonioDesktop-0.7.8.10.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: CarbonioDesktop-0.7.8.9
-          path: publish/CarbonioDesktop-0.7.8.9.exe
+          name: CarbonioDesktop-0.7.8.10
+          path: publish/CarbonioDesktop-0.7.8.10.exe
           if-no-files-found: error
