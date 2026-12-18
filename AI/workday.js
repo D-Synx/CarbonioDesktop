@@ -118,7 +118,10 @@ export function createWorkday(api) {
   function journalRow(target, entry) {
     paragraph(target, entry.subject || entry.message);
     if (entry.reason) paragraph(target, entry.reason);
-    if (entry.messageId) target.append(button('Ouvrir le mail', () => api.open(entry)));
+    if (entry.messageId) target.append(
+      button('Ouvrir le mail', () => api.open(entry)),
+      button('Préparer une réponse', () => api.discuss(entry))
+    );
     target.append(button('Écouter', () => api.speak(entry.message)));
     const vote = state.feedback?.[entry.id]?.vote;
     for (const [label, value] of [['M’intéresse', 'yes'], ['Pas pertinent', 'no'], ['Annuler le retour', '']]) {
