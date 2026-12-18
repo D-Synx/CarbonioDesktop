@@ -909,19 +909,35 @@ dialog hr {width:100%;border:0;border-top:1px solid var(--line)}
 #dailyReminderPane h2 { font-size:1rem; margin:.9rem 0 .4rem; }
 .daily-item-actions, .daily-chat-actions { display:flex; flex-wrap:wrap; gap:.25rem .65rem; }
 #dailyReminderHidden summary, #dailyAssistantOptions summary { cursor:pointer; color:#225ca8; }
-#dailyAssistantPane { padding-top:.75rem; }
-.daily-switch { display:flex; align-items:center; gap:.55rem; margin:.5rem 0; cursor:pointer; }
-.daily-switch input { appearance:none; width:2.1rem; height:1.15rem; flex:none; margin:0; border:1px solid #6c8195; border-radius:1rem; background:#cad5df; }
+#dailyReminders:has(#dailyAssistantPane:not([hidden])) { display:flex; flex-direction:column; }
+#dailyReminders[hidden] { display:none !important; }
+#dailyAssistantPane:not([hidden]), #dailyAssistantControls:not([hidden]) { display:flex; flex-direction:column; min-height:0; flex:1; }
+#dailyAssistantPane { padding-top:.7rem; }
+.daily-chat-header, .daily-chat-toolbar, .daily-chat-stage { display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
+.daily-chat-header { position:relative; border-bottom:1px solid #d5e4f2; padding-bottom:.4rem; }
+.daily-switch { display:flex; align-items:center; gap:.45rem; margin:.35rem 0; cursor:pointer; }
+.daily-switch input { appearance:none; width:2.1rem; height:1.15rem; flex:none; margin:0; box-sizing:border-box; border:1px solid #6c8195; border-radius:1rem; background:#cad5df; }
 .daily-switch input::before { content:''; display:block; margin:.1rem; width:.82rem; height:.82rem; background:white; border-radius:50%; }
 .daily-switch input:checked { background:#225ca8; border-color:#225ca8; }
 .daily-switch input:checked::before { transform:translateX(.9rem); }
 .daily-switch input:focus-visible { outline:2px solid #225ca8; outline-offset:2px; }
-#dailyAssistantOptions { margin:.6rem 0; }
-#dailyAssistantLog { display:grid; gap:.45rem; max-height:50vh; overflow:auto; overflow-wrap:anywhere; }
-#dailyAssistantLog article { padding:.5rem; border-radius:8px; border:1px solid #d5e4f2; background:white; }
-#dailyAssistantLog article[data-speaker="user"] { background:#e2eeff; }
-#dailyAssistantLog p { margin:.2rem 0; white-space:pre-wrap; }
-#dailyAssistantForm { display:grid; gap:.4rem; margin-top:.7rem; }
-#dailyAssistantForm textarea, #dailyAssistantLog textarea { width:100%; min-width:0; box-sizing:border-box; resize:vertical; }
-.daily-chat-actions button { padding:.3rem .45rem; }
-.daily-chat-context { margin:.25rem 0 .6rem; padding:.25rem 0; border:0; background:transparent; color:#225ca8; text-decoration:underline; }
+#dailyAssistantOptions summary { font-size:.85rem; }
+.daily-chat-options { position:absolute; z-index:2; right:0; min-width:90%; padding:.55rem .65rem; background:white; border:1px solid #d5e4f2; border-radius:.6rem; box-shadow:0 6px 15px #213c5826; font-size:.85rem; }
+.daily-chat-toolbar { margin:.6rem 0 .45rem; color:#405c79; font-size:.85rem; }
+.daily-chat-toolbar select { padding:.23rem .4rem; min-width:0; }
+.daily-chat-shortcuts { display:flex; flex-wrap:wrap; gap:.35rem; padding-bottom:.55rem; }
+.daily-chat-shortcuts button { font-size:.8rem; color:#184f86; border:1px solid #c5d9ec; border-radius:1rem; padding:.25rem .55rem; background:#e9f2fc; }
+#dailyAssistantSource { margin:0 0 .5rem; padding:.3rem .5rem; border-left:2px solid #4d86c2; background:#e5effb; overflow-wrap:anywhere; font-size:.8rem; }
+#dailyAssistantLog { display:flex; flex-direction:column; gap:.55rem; min-height:4rem; flex:1; overflow:auto; overflow-wrap:anywhere; padding:.65rem .45rem; background:#eaf1f9; border:1px solid #d5e4f2; border-radius:.7rem; }
+#dailyAssistantLog:empty::after { content:'Pose une question ou choisis un raccourci.'; color:#4b6580; font-size:.88rem; padding:.35rem; }
+#dailyAssistantLog article { align-self:flex-start; max-width:94%; padding:.45rem .6rem; border-radius:.7rem .7rem .7rem .2rem; border:1px solid #d5e4f2; background:white; font-size:.9rem; }
+#dailyAssistantLog article[data-speaker="user"] { align-self:flex-end; background:#d8eaff; border-radius:.7rem .7rem .2rem .7rem; }
+#dailyAssistantLog p { margin:0; white-space:pre-wrap; }
+#dailyAssistantStatus { margin:.4rem 0 0; color:#8b352b; font-size:.82rem; }
+#dailyAssistantStatus:empty { display:none; }
+#dailyAssistantActivity { margin:.5rem 0 0; color:#345472; font-size:.78rem; }
+#dailyAssistantProgress { display:block; width:100%; height:.35rem; margin-top:.3rem; accent-color:#2874bf; }
+#dailyAssistantForm { display:flex; align-items:end; gap:.35rem; margin-top:.5rem; }
+#dailyAssistantForm textarea, #dailyAssistantLog textarea { width:100%; min-width:0; box-sizing:border-box; resize:vertical; border-radius:.5rem; }
+#dailyAssistantForm button { padding:.45rem .55rem; font-size:.85rem; }
+.daily-chat-actions button { padding:.3rem .45rem; margin-top:.3rem; }

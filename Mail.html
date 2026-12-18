@@ -51,23 +51,39 @@
     </details>
   </section>
   <section id="dailyAssistantPane" role="tabpanel" aria-labelledby="dailyAssistantTab" hidden>
-    <label class="daily-switch"><input id="dailyAssistantEnabled" type="checkbox" role="switch"> Activer l’IA générale</label>
-    <details id="dailyAssistantOptions">
-      <summary>Options</summary>
-      <label class="daily-switch"><input id="dailyAssistantMail" type="checkbox" role="switch"> Rechercher et lire les mails</label>
-      <label class="daily-switch"><input id="dailyAssistantDrafts" type="checkbox" role="switch"> Préparer des brouillons</label>
-      <label class="daily-switch"><input id="dailyAssistantContext" type="checkbox" role="switch"> Utiliser le contexte du jour</label>
-    </details>
+    <div class="daily-chat-header">
+      <label class="daily-switch"><input id="dailyAssistantEnabled" type="checkbox" role="switch"> IA générale</label>
+      <details id="dailyAssistantOptions">
+        <summary>Options</summary>
+        <div class="daily-chat-options">
+          <label class="daily-switch"><input id="dailyAssistantMail" type="checkbox" role="switch"> Rechercher et lire les mails</label>
+          <label class="daily-switch"><input id="dailyAssistantDrafts" type="checkbox" role="switch"> Préparer des brouillons</label>
+          <label class="daily-switch"><input id="dailyAssistantContext" type="checkbox" role="switch"> Utiliser le contexte du jour</label>
+        </div>
+      </details>
+    </div>
     <div id="dailyAssistantControls" hidden>
-      <button id="dailyAssistantUseOpenMail" type="button" class="daily-chat-context">Utiliser le mail ouvert</button>
+      <div class="daily-chat-toolbar">
+        <label for="dailyAssistantMode">Mode</label>
+        <select id="dailyAssistantMode"><option value="fast">Rapide</option><option value="detail">Approfondi</option></select>
+      </div>
+      <div class="daily-chat-shortcuts">
+        <button id="dailyAssistantToday" type="button">Point du jour</button>
+        <button id="dailyAssistantFind" type="button">Chercher un mail</button>
+        <button id="dailyAssistantUseOpenMail" type="button">Utiliser le mail ouvert</button>
+      </div>
+      <p id="dailyAssistantSource" hidden></p>
       <div id="dailyAssistantLog" role="log" aria-label="Conversation avec l’IA"></div>
+      <div id="dailyAssistantActivity" hidden>
+        <div class="daily-chat-stage"><span id="dailyAssistantStage" role="status"></span><small id="dailyAssistantElapsed" aria-hidden="true"></small></div>
+        <progress id="dailyAssistantProgress" aria-label="Progression de la demande"></progress>
+      </div>
+      <p id="dailyAssistantStatus" role="status"></p>
       <form id="dailyAssistantForm">
-        <label for="dailyAssistantInput">Ta demande</label>
-        <textarea id="dailyAssistantInput" rows="2" maxlength="1600" placeholder="Ex. Cherche le mail sur le devis réseau"></textarea>
-        <button type="submit" class="primary">Demander</button>
+        <textarea id="dailyAssistantInput" aria-label="Ta demande" rows="2" maxlength="1600" placeholder="Que veux-tu faire ?"></textarea>
+        <button type="submit" class="primary">Envoyer</button>
       </form>
     </div>
-    <p id="dailyAssistantStatus" role="status"></p>
   </section>
 </aside>
 <aside id="workdayPopup" role="region" aria-label="Alerte de journée" hidden>
