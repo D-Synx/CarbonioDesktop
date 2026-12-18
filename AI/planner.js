@@ -461,7 +461,7 @@ export function createPlanner(api){
       await decision(match.r,match.item,{reminderAdvance:minutes},'Délai de rappel modifié');
     },
     view(v){thumbnailObservers.forEach(observer=>observer.disconnect());thumbnailObservers=[];view=v;limit=40;notice='';render();},reset(){thumbnailObservers.forEach(observer=>observer.disconnect());thumbnailObservers=[];anchor=new Date();mode='month';selected=null;data=new Map();view='';query='';semantic.clear();notice='';indexing=false;signature='';for(const v of screens)document.getElementById('alert-'+v).replaceChildren();},
-    projection,restore(id,p){data.set(id,p);},override:id=>get(id).rank,refresh(){if(screens.includes(view)){const s=rows().map(r=>r.id+r.priority).join('|')+':'+version;if(signature!==s){signature=s;render();}}}};
+    projection,restore(id,p){data.set(id,p);version++;},override:id=>get(id).rank,refresh(){if(screens.includes(view)){const visibleRows=view==='agenda'||view==='today'?api.calendarRows():view==='docs'||view==='search'?api.inventory():rows();const s=JSON.stringify([version,visibleRows.map(r=>[r.id,r.priority,r.subject,r.date,r.folderId,r.conversationId,r.content])]);if(signature!==s){signature=s;render();}}}};
 }
 
 

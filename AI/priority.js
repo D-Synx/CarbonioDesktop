@@ -441,6 +441,10 @@ async function account(key) {
   });scheduleWeekScan();if(!el('alert-scope').hidden)renderScope();if(run?.failures?.length)el('scanInfo').textContent=run.failures.join(' · ');paint(); if(el('alertPanel').open && !el('alert-results').hidden && !working && scanDue())startScan();
 }
 const report = e => {el('scanInfo').textContent=e.message;};
+function reportAccountLoad(error) {
+  report(error);
+  notice('Impossible de charger les données locales de l’assistant. '+error.message,true);
+}
 const writingPreference = 'carbonio.writing.chocolatine.v1';
 const writingRpc = (action, data) => advancedComposer.writingRpc(action, data);
 async function updateWritingSettings() {
@@ -530,7 +534,7 @@ el('insertWriting').onclick = () => {
   el('writingProposal').hidden = true; el('writingHelp').open = false;
 };
 const planner=createPlanner({
-  rows:()=>activeAlerts(true,false), calendarRows:()=>[...records.values()].filter(r=>!['ignored','done'].includes(r.state)&&!muted.has(r.address)&&topic(r.subject)!=='ignore'&&folderPolicy(r.folderId)!=='exclude'&&(!inPeriod(r.date)||!snapshot||snapshot.has(r.id))), inventory:()=>[...records.values()].filter(r=>inPeriod(r.date)&&folderPolicy(r.folderId)!=='exclude'), allowed:r=>folderPolicy(r.folderId)!=='exclude', calendar:file=>advancedComposer.calendarFile(file), save, generation:()=>generation, ranks, levels,
+  rows:()=>activeAlerts(true,false), calendarRows:()=>[...records.values()].filter(r=>!['ignored','done'].includes(r.state)&&!muted.has(r.address)&&topic(r.subject)!=='ignore'&&folderPolicy(r.folderId)!=='exclude'), inventory:()=>[...records.values()].filter(r=>inPeriod(r.date)&&folderPolicy(r.folderId)!=='exclude'), allowed:r=>folderPolicy(r.folderId)!=='exclude', calendar:file=>advancedComposer.calendarFile(file), save, generation:()=>generation, ranks, levels,
   download:(id,doc)=>advancedComposer.downloadPart(id,doc), preview:(id,doc)=>advancedComposer.previewPart(id,doc), thumbnail:(id,doc)=>advancedComposer.thumbnailPart(id,doc), detail:id=>advancedComposer.planDetail(id), indexPart:(...args)=>advancedComposer.indexPart(...args),
   source:r=>{if(busy||draft)throw Error('Fermez la rédaction ou attendez la fin du chargement.');el('alertPanel').close();returnMail();requestOpen(r,el('app'),warningReason(r));},
   compose:(r,text)=>{if(busy||draft)throw Error('Terminez la rédaction en cours.');el('alertPanel').close();startDraft({id:r.id,subject:r.subject,replyTo:r.replyTo||r.address});el('draftBody').textContent=text;draft.touched=true;},
@@ -712,7 +716,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 el('autoWeekScan').onchange=async()=>{settings.autoWeekScan=el('autoWeekScan').checked;try{await save('settings',settings);scheduleWeekScan();}catch(e){report(e);}};
 window.addEventListener('alert-folders-ready',()=>{foldersReady=true;scheduleWeekScan();});
-window.addEventListener('alert-account',e=>account(e.detail).catch(report));
+window.addEventListener('alert-account',e=>account(e.detail).catch(reportAccountLoad));
 window.addEventListener('refresh-alert-entry',()=>{updateEntry();if(!el('alert-scope').hidden)renderScope();});
 window.addEventListener('open-alerts',()=>{selectView('results');paint();el('alertPanel').showModal();if(scanDue() && memory && !working)startScan();});
 const rail=el('moduleRail'), workspace=el('modulePage'), columns=document.querySelector('.columns');
@@ -841,7 +845,7 @@ function resetMascotChat() {
   el('mascotChatReview').hidden = true;
   el('mascotChatDraft').value = '';
   el('mascotChatLog').replaceChildren();
-  el('mascotChatContext').textContent = 'Choisis un mail dans le journal ou depuis la messagerie pour préparer une réponse.';
+  el('mascotMailContext').textContent = 'Choisis un mail dans le journal ou depuis la messagerie pour préparer une réponse.';
   el('mascotChatStatus').textContent = '';
 }
 function mascotChatLine(speaker, message) {
@@ -857,7 +861,7 @@ function startMascotChat(row) {
   if (warningReason(row)) throw Error('Vérifie ce mail avant de préparer une réponse avec la mascotte.');
   resetMascotChat();
   mascotChatMail = row;
-  el('mascotChatContext').textContent = row.subject || 'Mail sans objet';
+  el('mascotMailContext').textContent = row.subject || 'Mail sans objet';
   mascotChatLine('assistant', 'Que veux-tu répondre à ce mail ? Indique le résultat souhaité et les éléments à transmettre.');
   navigate('workday');
   el('mascotChatInput').focus();
@@ -969,7 +973,7 @@ el('settings').addEventListener('close',()=>markModule(activeModule));
 el('searchForm').addEventListener('submit',returnMail,true);
 window.addEventListener('alert-account',returnMail);
 markModule('mail');
-if(folderLayoutKey) account(folderLayoutKey).catch(report);
+if(folderLayoutKey) account(folderLayoutKey).catch(reportAccountLoad);
 
 el('closeAlerts').onclick=()=>el('alertPanel').close();
 el('aiAlertsEnabled').onchange=async()=>{
@@ -1013,7 +1017,7 @@ async function startScan(){
     if(g!==generation)return;
     run.failures=failures;
     if(failures.length)el('scanInfo').textContent=failures.join(' · ');
-    if(!paused){snapshot=failures.length?null:new Set(messages.keys());run.determinate=true;paint();}
+    if(!paused){run.determinate=true;paint();}
     async function evaluate(mail,slot){
       if(paused||g!==generation)return;
       const old=records.get(mail.id),address=(mail.address||'').trim().toLowerCase();
@@ -1070,7 +1074,9 @@ async function startScan(){
         await new Promise(resolve=>setTimeout(resolve,delay));
       }
     }
-    if(g===generation){run.phase=paused?'Analyse suspendue':failures.length?(messages.size?'Analyse partielle':'Analyse interrompue'):'Analyse terminée';run.current='';run.finished=Date.now();await save('lastScan',run);}
+    if(g===generation){
+      if(!paused && !failures.length) snapshot=new Set(messages.keys());
+      run.phase=paused?'Analyse suspendue':failures.length?(messages.size?'Analyse partielle':'Analyse interrompue'):'Analyse terminée';run.current='';run.finished=Date.now();await save('lastScan',run);}
   }catch(e){if(g===generation){run.phase='Analyse interrompue';report(e);}}
   finally{await Promise.allSettled(slots.map(releaseSlot));scanning=false;lock(false);el('stopAlerts').hidden=true;el('scanAlerts').disabled=false;paint();}
 }
