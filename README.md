@@ -1,10 +1,19 @@
-# Carbonio Desktop — 0.7.7.8
+# Carbonio Desktop — 0.7.8.6
 
 [Français](#français) · [English](#english)
 
 ## Français
 
 Carbonio Desktop est un client Windows pour Carbonio avec une aide locale à l’organisation. Les exemples ci-dessous sont **entièrement fictifs**.
+
+### Télécharger la 0.7.8.6 pour Windows x64
+
+- [CarbonioDesktop-0.7.8.6.exe](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.8.6/CarbonioDesktop-0.7.8.6.exe)
+- [CarbonioDesktop-0.7.8.6.zip](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.8.6/CarbonioDesktop-0.7.8.6.zip)
+
+La 0.7.8.6 corrige un blocage au démarrage qui pouvait laisser l’agenda vide et empêcher l’analyse des mails. Elle conserve les événements déjà chargés pendant une analyse partielle. Les deux téléchargements contiennent le même exécutable sans signature Authenticode.
+
+[Notes de version](https://github.com/D-Synx/CarbonioDesktop/releases/tag/v0.7.8.6) · [Code source de la 0.7.8.6](https://github.com/D-Synx/CarbonioDesktop/tree/v0.7.8.6)
 
 ### Nouveautés de la 0.7.7.8
 
@@ -32,7 +41,7 @@ Ces captures ont été produites avec des noms, adresses et contenus fictifs. L�
 ![Rappels du jour](docs/images/rappels.png)
 ![Rédaction assistée](docs/images/redaction.png)
 
-### Télécharger pour Windows x64
+### Téléchargements archivés de la 0.7.7.8
 
 Le correctif d’interface rend l’agenda mensuel plus compact, replie les actions des tâches, ajoute de la couleur à la rédaction et agrandit la fenêtre Alertes IA. [Code source du correctif](https://github.com/D-Synx/CarbonioDesktop/tree/60cd585feef0bc41ccb6a00c7e748d0fce807bd1)
 
@@ -51,6 +60,15 @@ Les versions précédemment publiées sont disponibles dans [GitHub Releases](ht
 
 Carbonio Desktop is a Windows client for Carbonio with local tools for organizing email. **All screenshots use fictional data.**
 
+### Download 0.7.8.6 for Windows x64
+
+- [CarbonioDesktop-0.7.8.6.exe](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.8.6/CarbonioDesktop-0.7.8.6.exe)
+- [CarbonioDesktop-0.7.8.6.zip](https://github.com/D-Synx/CarbonioDesktop/releases/download/v0.7.8.6/CarbonioDesktop-0.7.8.6.zip)
+
+Version 0.7.8.6 fixes a startup interruption that could leave the calendar empty and prevent mail scanning. It preserves existing calendar items during a partial scan. Both downloads contain the same executable, which has no Authenticode signature.
+
+[Release notes](https://github.com/D-Synx/CarbonioDesktop/releases/tag/v0.7.8.6) · [0.7.8.6 source code](https://github.com/D-Synx/CarbonioDesktop/tree/v0.7.8.6)
+
 ### New in 0.7.7.8
 
 - **Documents and files** — cards with thumbnails for supported images and file-type tiles for other formats.
@@ -67,7 +85,7 @@ Carbonio Desktop is a Windows client for Carbonio with local tools for organizin
 - **Attachments** — download detected attachments and preview supported PDF and image files. Document text search and OCR require indexing.
 - **Connection diagnostics** — DNS, TCP and HTTPS checks, system-proxy or direct connection, remembered profiles and IPv4 DNS restoration from the sign-in screen.
 
-### Download for Windows x64
+### Archived 0.7.7.8 downloads
 
 The UI update makes month view more compact, collapses task actions, adds color to the composer and expands the AI Alerts window. [UI update source code](https://github.com/D-Synx/CarbonioDesktop/tree/60cd585feef0bc41ccb6a00c7e748d0fce807bd1)
 
