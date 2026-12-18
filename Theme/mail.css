@@ -866,10 +866,39 @@ dialog hr {width:100%;border:0;border-top:1px solid var(--line)}
 .mascot-character {font-size:1.75rem;line-height:36px;width:36px;text-align:center;display:inline-block}
 .mascot-character[hidden],#openWorkdayMascot picture[hidden],#workdayPopup picture[hidden],#mascotChatReview[hidden] {display:none}
 #workdayPopup .mascot-character {font-size:3.5rem;line-height:72px;width:72px}
-#workdayPopup .mascot-character {animation:mascot-hop 1s ease-in-out infinite}
+
 @media(prefers-reduced-motion:reduce) {#workdayPopup .mascot-character {animation:none}}
 #mascotChat {margin:1rem 0;padding:1rem;border:1px solid #d5e5f4;border-radius:10px;background:#fff}
 #mascotChatLog {max-height:17rem;overflow:auto;overflow-wrap:anywhere}
 #mascotChatLog p {padding:.6rem .8rem;border-radius:8px;background:#edf5fc;white-space:pre-wrap}
 #mascotChatLog [data-speaker=user] {background:#f1f3f6;margin-left:1rem}
 #mascotChat textarea {box-sizing:border-box;width:100%;resize:vertical}
+
+.mascot-preview {display:flex;align-items:center;gap:.65rem}
+.mascot-character {position:relative;vertical-align:middle;border-radius:50%;background:#e8f3ff}
+.mascot-face {display:inline-block;transform-origin:center}
+.mascot-accessory {position:absolute;right:-.15em;bottom:-.2em;line-height:1;font-size:.55em}
+.mascot-character[data-character=intellectuel] {background:#e9e2f9;--mascot-motion:mascot-think}
+.mascot-character[data-character=farceur] {background:#ffe5ef;--mascot-motion:mascot-joke}
+.mascot-character[data-character=specialiste] {background:#dff4ef;--mascot-motion:mascot-focus}
+.mascot-character[data-character=joueur] {background:#ffefd8;--mascot-motion:mascot-play}
+.mascot-character[data-character=cool] {background:#ddf4ff;--mascot-motion:mascot-sway}
+.mascot-character[data-character=geek] {background:#e5e3ff;--mascot-motion:mascot-pixel}
+.mascot-character[data-character=gentil] {background:#fce5ea;--mascot-motion:mascot-pulse}
+.mascot-character[data-character=animal] {background:#ffeddb;--mascot-motion:mascot-pounce}
+.mascot-character[data-character=jedi] {background:#dff0ff;--mascot-motion:mascot-float}
+.mascot-character[data-character=inspecteur] {background:#eee7dd;--mascot-motion:mascot-search}
+.mascot-character[data-character=fox] {background:#fff0dc;--mascot-motion:mascot-pounce}
+.mascot-character[data-character=owl] {background:#e9e4fa;--mascot-motion:mascot-think}
+.mascot-face {animation:var(--mascot-motion,mascot-float) 2.8s ease-in-out infinite}
+@keyframes mascot-think {35%,65% {transform:rotate(-12deg)}}
+@keyframes mascot-joke {25% {transform:translateY(-4px) rotate(13deg)} 65% {transform:rotate(-13deg)}}
+@keyframes mascot-focus {45% {transform:scale(1.13) rotate(7deg)}}
+@keyframes mascot-play {20%,60% {transform:translateY(-5px)} 40%,80% {transform:translateY(0)}}
+@keyframes mascot-sway {25% {transform:rotate(-10deg)} 75% {transform:rotate(10deg)}}
+@keyframes mascot-pixel {25% {transform:translateX(-3px)} 75% {transform:translateX(3px)}}
+@keyframes mascot-pulse {35%,65% {transform:scale(1.12)}}
+@keyframes mascot-pounce {35% {transform:translateY(-4px) scale(.93,1.08)} 60% {transform:scale(1.08,.93)}}
+@keyframes mascot-float {50% {transform:translateY(-4px)}}
+@keyframes mascot-search {25% {transform:translateX(-2px) rotate(-8deg)} 75% {transform:translateX(2px) rotate(8deg)}}
+@media(prefers-reduced-motion:reduce) {.mascot-face {animation:none}}

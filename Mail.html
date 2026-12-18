@@ -46,7 +46,8 @@
 </aside>
 <section id="workdayPanel" hidden aria-labelledby="workdayHeading">
   <h2 id="workdayHeading">Assistant de journée</h2>
-  <label>Mascotte <select id="mascotChoice"><option value="robot">Robot bleu</option><option value="fox">Renard</option><option value="owl">Hibou</option></select></label>
+  <label>Mascotte <select id="mascotChoice"><option value="robot">Robot bleu</option><option value="intellectuel">L’Intellectuel</option><option value="farceur">Le Farceur</option><option value="specialiste">Le Spécialiste</option><option value="joueur">Le Joueur</option><option value="cool">Le Cool</option><option value="geek">Le Geek</option><option value="gentil">Le Gentil</option><option value="animal">L’Animal</option><option value="jedi">Le Chevalier Jedi</option><option value="inspecteur">L’Inspecteur</option><option value="fox">Renard</option><option value="owl">Hibou</option></select></label>
+  <p class="mascot-preview"><span id="mascotPreview" class="mascot-character" aria-hidden="true"></span><span id="mascotPreviewLabel"></span></p>
   <label><input id="mascotReactions" type="checkbox" checked> Animer les réactions de la mascotte</label>
 
   <div class="workday-overview">
@@ -338,15 +339,28 @@
   const mascot = by('openWorkdayMascot');
   const mascotReactions = by('mascotReactions');
   const mascotChoice = by('mascotChoice');
-  const mascotCharacters = {fox:'🦊', owl:'🦉'};
+  const mascotCharacters = {"intellectuel":["🤓","📚"],"farceur":["🤡","🎉"],"specialiste":["🧑‍🔬","⚙️"],"joueur":["🎮","⭐"],"cool":["😎","🎵"],"geek":["👾","💻"],"gentil":["😊","💙"],"animal":["🐱","🐾"],"jedi":["🧙","✨"],"inspecteur":["🕵️","🔎"],"fox":["🦊","🍂"],"owl":["🦉","🌙"]};
+  function renderMascotCharacter(icon, choice) {
+    const [face, accessory] = mascotCharacters[choice] || ['🤖', ''];
+    icon.dataset.character = choice;
+    const figure = document.createElement('span');
+    figure.className = 'mascot-face';
+    figure.textContent = face;
+    const badge = document.createElement('span');
+    badge.className = 'mascot-accessory';
+    badge.textContent = accessory;
+    icon.replaceChildren(figure,badge);
+  }
   function applyMascotChoice() {
-    const character = mascotCharacters[mascotChoice.value];
+    const choice = mascotChoice.value;
     for (const target of [mascot, by('workdayPopup')]) {
-      target.querySelector('picture').hidden = !!character;
+      target.querySelector('picture').hidden = choice !== 'robot';
       const icon = target.querySelector('.mascot-character');
-      icon.hidden = !character;
-      icon.textContent = character || '';
+      icon.hidden = choice === 'robot';
+      renderMascotCharacter(icon,choice);
     }
+    renderMascotCharacter(by('mascotPreview'),choice);
+    by('mascotPreviewLabel').textContent = mascotChoice.selectedOptions[0].textContent;
   }
   mascotChoice.value = localStorage.getItem('carbonio.mascotChoice') || 'robot';
   if (!mascotChoice.value) mascotChoice.value = 'robot';
