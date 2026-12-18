@@ -58,7 +58,8 @@ export function createWorkday(api) {
       return;
     }
     for (const [id, item] of pending) {
-      if (now >= item.expires || (item.entry.messageId && !api.eligible(item.entry))) pending.delete(id);
+      if (now >= item.expires || (item.entry.messageId && !api.eligible(item.entry)) ||
+          item.entry.reminders?.every(api.reminderHidden)) pending.delete(id);
     }
     if (now - lastPresentation < 60000) return;
     const inactiveFor = now - lastActivity;
@@ -204,7 +205,7 @@ export function createWorkday(api) {
     await save();
   }
   function reminder(message, reminders) {
-    const entry = { id:JSON.stringify(['reminder',dateKey(),...reminders.map(row=>row.identity)]), message };
+    const entry = { id:JSON.stringify(['reminder',dateKey(),...reminders.map(row=>row.identity)]), message, reminders:reminders.map(({identity,legacyKeys,when})=>({identity,legacyKeys,when})) };
     const end = Math.max(...reminders.map(row=>new Date(row.when).getTime()));
     const urgent = reminders.some(row => api.urgentReminder(row) || new Date(row.when).getTime() - Date.now() <= 15 * 60000);
     queueAlert(entry, urgent, Math.max(0, end - Date.now() + 30000));

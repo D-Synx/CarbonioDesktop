@@ -117,6 +117,14 @@ internal sealed partial class DesktopWindow
                     if (offset < 0) throw new FormatException("Page invalide.");
                     value = await active.ReadAlertPage(Id(input,"folder"),offset,token);
                     break;
+                case "assistantSearch":
+                    var terms = Required(input,"query",160);
+                    var phrase = new string(terms.Where(c => char.IsLetterOrDigit(c) || char.IsWhiteSpace(c) || "@._-".Contains(c)).ToArray()).Trim();
+                    if (phrase.Length < 2) throw new FormatException("Précise les mots à rechercher.");
+                    string query = string.Join(" ", phrase.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+                        .Select(word => "\"" + word + "\""));
+                    value = await active.ReadMail(Id(input,"folder"), query, 0, token);
+                    break;
                 case "lookup":
                     value = await active.Lookup(Required(input,"query",256),token);
                     break;
