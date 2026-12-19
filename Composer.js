@@ -243,6 +243,39 @@ const advancedComposer = (() => {
     } catch (e) {if (draft === opened) notice('Chargement des signatures impossible. '+e.message,true);}
     finally {if (draft === opened) by('composeSignature').disabled = false;}
   }
+  const interventionDialog = by('interventionDialog');
+  const interventionForm = by('interventionForm');
+  by('openIntervention').onclick = () => {
+    if (!draft || busy) return;
+    interventionForm.reset();
+    interventionDialog.showModal();
+  };
+  by('cancelIntervention').onclick = () => interventionDialog.close();
+  interventionForm.onsubmit = event => {
+    event.preventDefault();
+    if (!draft || busy || !interventionDialog.open) return;
+    const location = by('interventionLocation').value.trim();
+    const issue = by('interventionIssue').value.trim();
+    const outcome = by('interventionOutcome').value.trim();
+    const separator = writing.innerText.trim() || writing.querySelector('img') ? '\n\n' : '';
+    const report = `Salle ou équipement : ${location}\nIncident constaté : ${issue}\nAction effectuée et résultat : ${outcome}`;
+
+    interventionDialog.close();
+    writing.focus();
+    const range = document.createRange();
+    range.selectNodeContents(writing);
+    range.collapse(false);
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    if (!document.execCommand('insertText', false, separator + report)) {
+      notice('Le compte rendu n’a pas pu être ajouté au message.', true);
+      return;
+    }
+    const subject = by('draftSubject');
+    if (!subject.value.trim()) subject.value = `Intervention informatique – ${location}`;
+  };
+
   const review = by('sendReview');
   function reviewBeforeSend() {
     const subject = by('draftSubject').value.trim();
@@ -323,6 +356,7 @@ const advancedComposer = (() => {
   by('editor').onsubmit = e => {e.preventDefault();submit(false);};
   by('saveDraft').onclick = () => submit(true);
   function close() {
+    interventionDialog.close();
     review.close();
     by('reviewItems').replaceChildren();
     hideMatches();savedRange = null;

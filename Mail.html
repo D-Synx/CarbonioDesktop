@@ -84,6 +84,7 @@
           <label>Cci<input id="bcc" maxlength="4000" autocomplete="off"></label></div>
         </div>
         <label>Objet<input id="draftSubject" maxlength="1000"></label>
+        <div><button id="openIntervention" type="button" aria-haspopup="dialog">Compte rendu d’intervention…</button></div>
         <div class="writing-area">
           <div class="tox"><div class="tox-toolbar__primary"><div class="tox-toolbar__group" role="group" aria-label="Mise en forme">
                 <button type="button" class="tox-tbtn" data-format="bold" title="Gras" aria-label="Gras" aria-pressed="false"><svg aria-hidden="true" focusable="false" width="24" height="24"><path d="M7.8 19c-.3 0-.5 0-.6-.2l-.2-.5V5.7c0-.2 0-.4.2-.5l.6-.2h5c1.5 0 2.7.3 3.5 1 .7.6 1.1 1.4 1.1 2.5a3 3 0 0 1-.6 1.9c-.4.6-1 1-1.6 1.2.4.1.9.3 1.3.6s.8.7 1 1.2c.4.4.5 1 .5 1.6 0 1.3-.4 2.3-1.3 3-.8.7-2.1 1-3.8 1H7.8Zm5-8.3c.6 0 1.2-.1 1.6-.5.4-.3.6-.7.6-1.3 0-1.1-.8-1.7-2.3-1.7H9.3v3.5h3.4Zm.5 6c.7 0 1.3-.1 1.7-.4.4-.4.6-.9.6-1.5s-.2-1-.7-1.4c-.4-.3-1-.4-2-.4H9.4v3.8h4Z" fill-rule="evenodd"/></svg></button>
@@ -130,6 +131,18 @@
     <button id="cancelOpen" type="button" class="primary" autofocus>Annuler</button>
     <button id="confirmOpen" type="button">Ouvrir quand même</button>
   </div>
+</dialog>
+<dialog id="interventionDialog" aria-labelledby="interventionTitle">
+  <h2 id="interventionTitle">Compte rendu d’intervention</h2>
+  <form id="interventionForm">
+    <label>Salle ou équipement<input id="interventionLocation" maxlength="120" pattern=".*\S.*" required autofocus></label>
+    <label>Incident constaté<input id="interventionIssue" maxlength="240" pattern=".*\S.*" required></label>
+    <label>Action effectuée et résultat<input id="interventionOutcome" maxlength="400" pattern=".*\S.*" required></label>
+    <div class="composer-actions">
+      <button id="cancelIntervention" type="button">Annuler</button>
+      <button class="primary" type="submit">Ajouter au message</button>
+    </div>
+  </form>
 </dialog>
 <dialog id="sendReview" aria-labelledby="reviewTitle">
   <h2 id="reviewTitle">Avant l’envoi</h2>
